@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Rewards</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10111b;color:white;
+ font-family:Arial,sans-serif;
+ padding-bottom:100px;
+}
+header{
+ padding:25px 20px;
+ display:flex;justify-content:space-between;
+ align-items:center;
+}
+.logo{font-size:23px;font-weight:bold;color:#f5ae32}
+.balance{
+ background:#202231;padding:12px 18px;
+ border-radius:15px;color:#ffc44c;
+}
+.page{display:none;padding:15px}
+.page.active{display:block}
+.card{
+ background:#1b1d2b;border-radius:22px;
+ padding:22px;margin-bottom:18px;
+ text-align:center;
+}
+h2{color:#ffbd45}
+.muted{color:#9295a8;font-size:14px}
+.big{font-size:30px;font-weight:bold;margin:15px}
+button{
+ border:0;border-radius:14px;
+ padding:15px 25px;font-weight:bold;
+ background:#f5ae32;color:#171717;
+ font-size:15px;
+}
+.wheel{
+ width:260px;height:260px;margin:25px auto;
+ border-radius:50%;
+ border:9px solid #f5ae32;
+ background:conic-gradient(
+ #ffbd45 0deg 60deg,
+ #34364d 60deg 120deg,
+ #ffbd45 120deg 180deg,
+ #34364d 180deg 240deg,
+ #ffbd45 240deg 300deg,
+ #34364d 300deg 360deg);
+ display:flex;align-items:center;
+ justify-content:center;
+ transition:transform 4s cubic-bezier(.15,.7,.15,1);
+}
+.wheel-center{
+ background:#171927;border-radius:50%;
+ width:85px;height:85px;
+ display:flex;align-items:center;
+ justify-content:center;font-size:35px;
+}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#191a28;
+ display:flex;justify-content:space-around;
+ padding:14px 4px 22px;
+ border-top:1px solid #303143;
+}
+nav button{
+ background:transparent;color:#9295a8;
+ padding:8px 3px;font-size:12px;
+}
+nav button.active{color:#ffc04a}
+nav .spin-nav{
+ background:#f5ae32;color:#171717;
+ border-radius:50%;width:58px;height:58px;
+ margin-top:-30px;font-size:24px;
+}
+input{
+ background:#292b3d;color:white;
+ border:1px solid #44465b;
+ padding:14px;border-radius:12px;
+ width:100%;margin:12px 0;
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🏆 LUCKY REWARDS</div>
+ <div class="balance">🪙 <span id="topPoints">250</span></div>
+</header>
+
+<section class="page active" id="home">
+ <div class="card">
+  <h2>Welcome to Lucky Rewards!</h2>
+  <p class="muted">Play, earn and enjoy your rewards.</p>
+  <div class="big">🪙 <span id="homePoints">250</span></div>
+  <p class="muted">Your Total Points</p>
+  <button onclick="showPage('spin')">PLAY NOW 🎡</button>
+ </div>
+ <div class="card">
+  <h2>Daily Bonus 🎁</h2>
+  <p class="muted">Come back every day for rewards.</p>
+  <button onclick="dailyBonus()">CLAIM BONUS</button>
+ </div>
+</section>
+
+<section class="page" id="spin">
+ <div class="card">
+  <h2>🎡 Lucky Spin</h2>
+  <p class="muted">Spin the wheel and win rewards!</p>
+  <div class="wheel" id="wheel">
+   <div class="wheel-center">🎁</div>
+  </div>
+  <p>Each spin costs 50 points</p>
+  <button onclick="spin()">SPIN NOW</button>
+  <p id="result" class="muted">Good luck!</p>
+ </div>
+</section>
+
+<section class="page" id="wallet">
+ <div class="card">
+  <h2>💰 My Wallet</h2>
+  <p class="muted">Your current balance</p>
+  <div class="big"><span id="walletPoints">250</span> Points</div>
+ </div>
+ <div class="card">
+  <h2>Withdraw Rewards</h2>
+  <p class="muted">Withdrawal options will be available soon.</p>
+  <button onclick="alert('Coming Soon!')">WITHDRAW</button>
+ </div>
+</section>
+
+<section class="page" id="invite">
+ <div class="card">
+  <h2>👥 Invite Friends</h2>
+  <p class="muted">Invite friends and grow your rewards!</p>
+  <div class="big">0</div>
+  <p class="muted">Your Referrals</p>
+  <button onclick="invite()">INVITE FRIENDS</button>
+ </div>
+</section>
+
+<section class="page" id="tasks">
+ <div class="card">
+  <h2>📋 Daily Tasks</h2>
+  <p class="muted">Complete tasks to earn more points.</p>
+  <button onclick="alert('More tasks coming soon!')">VIEW TASKS</button>
+ </div>
+</section>
+
+<nav>
+ <button class="active" onclick="showPage('home',this)">🏠<br>Home</button>
+ <button onclick="showPage('tasks',this)">📋<br>Tasks</button>
+ <button class="spin-nav" onclick="showPage('spin',this)">🎡</button>
+ <button onclick="showPage('wallet',this)">💰<br>Wallet</button>
+ <button onclick="showPage('invite',this)">👥<br>Invite</button>
+</nav>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+let points=250;
+let spins=0;
+let spinning=false;
+
+function update(){
+ document.getElementById('topPoints').innerText=points;
+ document.getElementById('homePoints').innerText=points;
+ document.getElementById('walletPoints').innerText=points;
+}
+
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+}
+
+function spin(){
+ if(spinning)return;
+ if(points<50){
+  document.getElementById('result').innerText='Not enough points!';
+  return;
+ }
+ points-=50;
+ spins++;
+ update();
+ spinning=true;
+ let prize=Math.floor(Math.random()*6);
+ let rewards=[10,20,30,50,100,200];
+ let wheel=document.getElementById('wheel');
+ wheel.style.transform='rotate('+(1440+prize*60)+'deg)';
+ setTimeout(()=>{
+  let reward=rewards[prize];
+  points+=reward;
+  update();
+  document.getElementById('result').innerText='You won '+reward+' points! 🎉';
+  wheel.style.transition='none';
+  wheel.style.transform='rotate(0deg)';
+  setTimeout(()=>wheel.style.transition='transform 4s cubic-bezier(.15,.7,.15,1)',50);
+  spinning=false;
+ },4100);
+}
+
+function dailyBonus(){
+ alert('Daily bonus feature coming soon!');
+}
+
+function invite(){
+ let link='https://t.me/';
+ if(tg.initDataUnsafe && tg.initDataUnsafe.user){
+  tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Join Lucky Rewards!'));
+ }else{
+  alert('Telegram referral setup coming soon!');
+ }
+}
+update();
+</script>
+</body>
+</html>
