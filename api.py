@@ -16,8 +16,84 @@ TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 ALLOWED_ORIGIN = "https://amir14012.github.io"
 
-REWARDS = [10, 20, 30, 50, 100, 200]
 SPIN_COST = 50
+
+# وزن‌ها از بین جوایز فعال محاسبه می‌شوند.
+# توکن‌ها تا زمان تأمین خزانه غیرفعال هستند.
+PRIZES = [
+    {
+        "id": "coins_30",
+        "type": "coin",
+        "name": "30 Coins",
+        "amount": 30,
+        "weight": 30,
+        "enabled": True
+    },
+    {
+        "id": "coins_50",
+        "type": "coin",
+        "name": "50 Coins",
+        "amount": 50,
+        "weight": 10,
+        "enabled": True
+    },
+    {
+        "id": "coins_100",
+        "type": "coin",
+        "name": "100 Coins",
+        "amount": 100,
+        "weight": 2,
+        "enabled": True
+    },
+    {
+        "id": "gram",
+        "type": "token",
+        "name": "GRAM",
+        "amount": "0.01",
+        "weight": 0,
+        "enabled": False
+    },
+    {
+        "id": "not",
+        "type": "token",
+        "name": "NOT",
+        "amount": "20",
+        "weight": 0,
+        "enabled": False
+    },
+    {
+        "id": "dogs",
+        "type": "token",
+        "name": "DOGS",
+        "amount": "200",
+        "weight": 0,
+        "enabled": False
+    },
+    {
+        "id": "cati",
+        "type": "token",
+        "name": "CATI",
+        "amount": "0.1",
+        "weight": 0,
+        "enabled": False
+    },
+    {
+        "id": "usdt",
+        "type": "token",
+        "name": "USDT",
+        "amount": "0.001",
+        "weight": 0,
+        "enabled": False
+    },
+    {
+        "id": "empty",
+        "type": "none",
+        "name": "No Prize",
+        "amount": 0,
+        "weight": 58,
+        "enabled": True
+    }
+]
 
 
 def get_user(init_data):
@@ -85,8 +161,19 @@ def init_database():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS spin_history (
+                id BIGSERIAL PRIMARY KEY,
+                telegram_id BIGINT NOT NULL,
+                prize_id TEXT NOT NULL,
+                prize_type TEXT NOT NULL,
+                prize_name TEXT NOT NULL,
+                prize_amount TEXT NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        """)
 
-# Ensure the table exists when the server starts.
+
 init_database()
 
 
@@ -106,6 +193,27 @@ def cors(response):
 def authenticated_user():
     body = request.get_json(silent=True) or {}
     return get_user(body.get("initData", ""))
+
+
+def choose_prize():
+    active = [
+        prize for prize in PRIZES
+        if prize["enabled"] and prize["weight"] > 0
+    ]
+
+    total_weight = sum(prize["weight"] for prize in active)
+
+    if total_weight <= 0:
+        raise RuntimeError("No active prizes configured")
+
+    number = secrets.randbelow(total_weight)
+
+    for prize in active:
+        number -= prize["weight"]
+        if number < 0:
+            return prize
+
+    raise RuntimeError("Prize selection failed")
 
 
 @app.route("/api/me", methods=["POST", "OPTIONS"])
@@ -147,8 +255,6 @@ def spin():
     if not user:
         return jsonify({"error": "Invalid Telegram session"}), 401
 
-    reward = secrets.choice(REWARDS)
-
     with get_connection() as conn:
         conn.execute("""
             INSERT INTO users (telegram_id, username)
@@ -172,7 +278,15 @@ def spin():
                 "spins": spins
             }), 400
 
-        new_points = points - SPIN_COST + reward
+        prize = choose_prize()
+
+        coin_reward = (
+            int(prize["amount"])
+            if prize["type"] == "coin"
+            else 0
+        )
+
+        new_points = points - SPIN_COST + coin_reward
         new_spins = spins + 1
 
         conn.execute("""
@@ -181,9 +295,32 @@ def spin():
             WHERE telegram_id = %s
         """, (new_points, new_spins, user["id"]))
 
+        conn.execute("""
+            INSERT INTO spin_history (
+                telegram_id,
+                prize_id,
+                prize_type,
+                prize_name,
+                prize_amount
+            )
+            VALUES (%s, %s, %s, %s, %s)
+        """, (
+            user["id"],
+            prize["id"],
+            prize["type"],
+            prize["name"],
+            str(prize["amount"])
+        ))
+
     return jsonify({
         "success": True,
-        "reward": reward,
+        "reward": coin_reward,
+        "prize": {
+            "id": prize["id"],
+            "type": prize["type"],
+            "name": prize["name"],
+            "amount": prize["amount"]
+        },
         "points": new_points,
         "spins": new_spins
     })
