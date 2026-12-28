@@ -5,7 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky Rewards</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -107,6 +109,7 @@ nav .spin-nav{
 </head>
 
 <body>
+
 <header>
  <div class="logo">🏆 LUCKY REWARDS</div>
  <div class="balance">🪙 <span id="topPoints">...</span></div>
@@ -120,6 +123,7 @@ nav .spin-nav{
   <p class="muted">Your Total Points</p>
   <button onclick="showPage('spin')">PLAY NOW 🎡</button>
  </div>
+
  <div class="card">
   <h2>Daily Bonus 🎁</h2>
   <p class="muted">Come back every day for rewards.</p>
@@ -135,33 +139,43 @@ nav .spin-nav{
   <div class="wheel-wrap">
    <div class="pointer"></div>
    <div class="wheel" id="wheel">
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(20deg) translateY(-105px) rotate(-20deg)">
      <span>🪙</span>30 Coins
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(60deg) translateY(-105px) rotate(-60deg)">
      <span>💎</span>GRAM<br>0.01
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(100deg) translateY(-105px) rotate(-100deg)">
      <span>🪙</span>50 Coins
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(140deg) translateY(-105px) rotate(-140deg)">
      <span>🔷</span>NOT<br>20
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(180deg) translateY(-105px) rotate(-180deg)">
      <span>🐶</span>DOGS<br>200
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(220deg) translateY(-105px) rotate(-220deg)">
      <span>🪙</span>100 Coins
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(260deg) translateY(-105px) rotate(-260deg)">
      <span>🐾</span>CATI<br>0.1
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(300deg) translateY(-105px) rotate(-300deg)">
      <span>💵</span>USDT<br>0.001
     </div>
+
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(340deg) translateY(-105px) rotate(-340deg)">
      <span>❌</span>EMPTY
     </div>
+
    </div>
    <div class="wheel-center">🎁</div>
   </div>
@@ -178,6 +192,7 @@ nav .spin-nav{
   <p class="muted">Your current balance</p>
   <div class="big"><span id="walletPoints">...</span> Points</div>
  </div>
+
  <div class="card">
   <h2>Withdraw Rewards</h2>
   <p class="muted">Withdrawal options will be available soon.</p>
@@ -199,7 +214,16 @@ nav .spin-nav{
  <div class="card">
   <h2>📋 Daily Tasks</h2>
   <p class="muted">Complete tasks to earn more points.</p>
-  <button onclick="alert('More tasks coming soon!')">VIEW TASKS</button>
+ </div>
+
+ <div class="card">
+  <h2>📺 Watch an Ad</h2>
+  <p class="muted">Watch an advertisement and support Lucky Rewards.</p>
+  <div class="big">🎁 +20 Coins</div>
+  <button id="adButton" onclick="watchAd()">WATCH AD</button>
+  <p id="adResult" class="muted">
+   Press the button to watch an advertisement.
+  </p>
  </div>
 </section>
 
@@ -212,162 +236,253 @@ nav .spin-nav{
 </nav>
 
 <script>
-const tg=window.Telegram.WebApp;
+const tg = window.Telegram.WebApp;
+
 tg.ready();
 tg.expand();
 
-const API="https://lucky-rewards.onrender.com";
+const API = "https://lucky-rewards.onrender.com";
+const ADSGRAM_BLOCK_ID = "68683";
 
-let points=null;
-let spins=0;
-let spinning=false;
+let points = null;
+let spins = 0;
+let spinning = false;
+let adPlaying = false;
+let AdController = null;
 
-const prizeOrder=[
+const prizeOrder = [
  "coins_30","gram","coins_50","not","dogs",
  "coins_100","cati","usdt","empty"
 ];
 
 function update(){
- const display=points===null?"...":points;
- document.getElementById("topPoints").innerText=display;
- document.getElementById("homePoints").innerText=display;
- document.getElementById("walletPoints").innerText=display;
+ const display = points === null ? "..." : points;
+
+ document.getElementById("topPoints").innerText = display;
+ document.getElementById("homePoints").innerText = display;
+ document.getElementById("walletPoints").innerText = display;
+}
+
+function initializeAds(){
+ try{
+  if(!window.Adsgram){
+   console.error("AdsGram SDK not loaded");
+   return false;
+  }
+
+  AdController = window.Adsgram.init({
+   blockId: ADSGRAM_BLOCK_ID
+  });
+
+  return true;
+
+ }catch(error){
+  console.error("AdsGram initialization error:",error);
+  return false;
+ }
 }
 
 async function loadMe(){
  update();
 
  if(!tg.initData){
-  document.getElementById("result").innerText=
+  document.getElementById("result").innerText =
    "Please open this game inside Telegram.";
   return;
  }
 
  try{
-  const response=await fetch(API+"/api/me",{
+  const response = await fetch(API+"/api/me",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({initData:tg.initData})
   });
 
-  const data=await response.json();
+  const data = await response.json();
 
   if(!response.ok){
-   throw new Error(data.error||"Could not load account");
+   throw new Error(data.error || "Could not load account");
   }
 
-  points=data.points;
-  spins=data.spins;
+  points = data.points;
+  spins = data.spins;
+
   update();
-  document.getElementById("result").innerText="Good luck!";
+  document.getElementById("result").innerText = "Good luck!";
 
  }catch(error){
-  document.getElementById("result").innerText=
+  document.getElementById("result").innerText =
    "Connection error. Please try again.";
   console.error(error);
  }
 }
 
 function showPage(id,btn){
- document.querySelectorAll(".page").forEach(p=>
+ document.querySelectorAll(".page").forEach(p =>
   p.classList.remove("active")
  );
+
  document.getElementById(id).classList.add("active");
 
- document.querySelectorAll("nav button").forEach(b=>
+ document.querySelectorAll("nav button").forEach(b =>
   b.classList.remove("active")
  );
- if(btn)btn.classList.add("active");
+
+ if(btn) btn.classList.add("active");
+}
+
+async function watchAd(){
+ if(adPlaying) return;
+
+ const button = document.getElementById("adButton");
+ const status = document.getElementById("adResult");
+
+ if(!tg.initData){
+  status.innerText = "Open the game inside Telegram.";
+  return;
+ }
+
+ if(!window.Adsgram){
+  status.innerText =
+   "AdsGram is not loaded. Please refresh the game.";
+  return;
+ }
+
+ if(!AdController && !initializeAds()){
+  status.innerText = "Could not initialize AdsGram.";
+  return;
+ }
+
+ adPlaying = true;
+ button.disabled = true;
+ button.innerText = "LOADING AD...";
+ status.innerText = "Please wait for the advertisement...";
+
+ try{
+  const result = await AdController.show();
+
+  if(result && result.done === false){
+   throw new Error("Advertisement was not completed.");
+  }
+
+  status.innerText =
+   "Ad completed! Reward verification is not active yet.";
+
+  button.innerText = "WATCH AGAIN";
+
+ }catch(error){
+  console.error("AdsGram error:",error);
+
+  status.innerText =
+   "Ad was unavailable or not completed. Please try again.";
+
+  button.innerText = "WATCH AD";
+
+ }finally{
+  adPlaying = false;
+  button.disabled = false;
+ }
 }
 
 async function spin(){
- if(spinning)return;
+ if(spinning) return;
 
- if(points===null){
-  document.getElementById("result").innerText=
+ if(points === null){
+  document.getElementById("result").innerText =
    "Please wait for your balance to load.";
   return;
  }
 
- if(points<50){
-  document.getElementById("result").innerText="Not enough points!";
+ if(points < 50){
+  document.getElementById("result").innerText = "Not enough points!";
   return;
  }
 
  if(!tg.initData){
-  document.getElementById("result").innerText=
+  document.getElementById("result").innerText =
    "Open the game inside Telegram.";
   return;
  }
 
- spinning=true;
- const button=document.getElementById("spinButton");
- button.disabled=true;
- document.getElementById("result").innerText="Spinning...";
+ spinning = true;
+
+ const button = document.getElementById("spinButton");
+ button.disabled = true;
+
+ document.getElementById("result").innerText = "Spinning...";
 
  try{
-  const response=await fetch(API+"/api/spin",{
+  const response = await fetch(API+"/api/spin",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({initData:tg.initData})
   });
 
-  const data=await response.json();
+  const data = await response.json();
 
   if(!response.ok){
-   if(data.points!==undefined){
-    points=data.points;
-    spins=data.spins;
+   if(data.points !== undefined){
+    points = data.points;
+    spins = data.spins;
     update();
    }
-   throw new Error(data.error||"Spin failed");
+
+   throw new Error(data.error || "Spin failed");
   }
 
-  const prize=data.prize;
-  if(!prize||!prize.id){
+  const prize = data.prize;
+
+  if(!prize || !prize.id){
    throw new Error("Invalid prize response");
   }
 
-  const prizeIndex=prizeOrder.indexOf(prize.id);
-  if(prizeIndex<0){
+  const prizeIndex = prizeOrder.indexOf(prize.id);
+
+  if(prizeIndex < 0){
    throw new Error("Unknown prize");
   }
 
-  points=data.points;
-  spins=data.spins;
+  points = data.points;
+  spins = data.spins;
   update();
 
-  const wheel=document.getElementById("wheel");
-  const segmentAngle=360/9;
-  const targetAngle=
+  const wheel = document.getElementById("wheel");
+  const segmentAngle = 360/9;
+
+  const targetAngle =
    360-(prizeIndex*segmentAngle+segmentAngle/2);
 
-  wheel.style.transition=
+  wheel.style.transition =
    "transform 4s cubic-bezier(.15,.7,.15,1)";
-  wheel.style.transform=
+
+  wheel.style.transform =
    "rotate("+(1440+targetAngle)+"deg)";
 
   setTimeout(()=>{
-   if(prize.type==="coin"){
-    document.getElementById("result").innerText=
+   if(prize.type === "coin"){
+    document.getElementById("result").innerText =
      "You won "+prize.amount+" Coins! 🎉";
-   }else if(prize.type==="token"){
-    document.getElementById("result").innerText=
+
+   }else if(prize.type === "token"){
+    document.getElementById("result").innerText =
      "You won "+prize.amount+" "+prize.name+"!";
+
    }else{
-    document.getElementById("result").innerText=
+    document.getElementById("result").innerText =
      "No prize this time! Try again. 🍀";
    }
 
-   spinning=false;
-   button.disabled=false;
+   spinning = false;
+   button.disabled = false;
+
   },4100);
 
  }catch(error){
-  document.getElementById("result").innerText=
-   error.message||"Connection error. Try again.";
-  spinning=false;
-  button.disabled=false;
+  document.getElementById("result").innerText =
+   error.message || "Connection error. Try again.";
+
+  spinning = false;
+  button.disabled = false;
  }
 }
 
@@ -376,9 +491,9 @@ function dailyBonus(){
 }
 
 function invite(){
- const link="https://t.me/LuckySpinHubBot";
+ const link = "https://t.me/LuckySpinHubBot";
 
- if(tg.initDataUnsafe&&tg.initDataUnsafe.user){
+ if(tg.initDataUnsafe && tg.initDataUnsafe.user){
   tg.openTelegramLink(
    "https://t.me/share/url?url="+
    encodeURIComponent(link)+
@@ -390,7 +505,9 @@ function invite(){
 }
 
 update();
+initializeAds();
 loadMe();
+
 </script>
 
 </body>
