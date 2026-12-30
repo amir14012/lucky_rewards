@@ -6,6 +6,7 @@ import hashlib
 import time
 import secrets
 import re
+from decimal import Decimal, InvalidOperation
 from urllib.parse import parse_qsl
 
 import psycopg
@@ -24,55 +25,94 @@ SPIN_COST = 50
 INVITER_REWARD = 100
 INVITEE_REWARD = 50
 
-# Withdrawal settings
-WITHDRAWAL_ASSET = "GRAM"
 WITHDRAWAL_NETWORK = "TON"
+
+# Minimum withdrawal amount for each token
+TOKEN_MINIMUMS = {
+    "GRAM": Decimal("3"),
+    "NOT": Decimal("10000"),
+    "DOGS": Decimal("135000"),
+    "CATI": Decimal("70"),
+    "USDT": Decimal("3"),
+}
 
 PRIZES = [
     {
-        "id": "coins_30", "type": "coin",
-        "name": "30 Coins", "amount": 30,
-        "weight": 30, "enabled": True
+        "id": "coins_30",
+        "type": "coin",
+        "name": "30 Coins",
+        "amount": 30,
+        "weight": 30,
+        "enabled": True
     },
     {
-        "id": "coins_50", "type": "coin",
-        "name": "50 Coins", "amount": 50,
-        "weight": 10, "enabled": True
+        "id": "coins_50",
+        "type": "coin",
+        "name": "50 Coins",
+        "amount": 50,
+        "weight": 10,
+        "enabled": True
     },
     {
-        "id": "coins_100", "type": "coin",
-        "name": "100 Coins", "amount": 100,
-        "weight": 2, "enabled": True
+        "id": "coins_100",
+        "type": "coin",
+        "name": "100 Coins",
+        "amount": 100,
+        "weight": 2,
+        "enabled": True
     },
     {
-        "id": "gram", "type": "token",
-        "name": "GRAM", "amount": "0.01",
-        "weight": 0, "enabled": False
+        "id": "gram",
+        "type": "token",
+        "name": "GRAM",
+        "asset": "GRAM",
+        "amount": "0.01",
+        "weight": 0,
+        "enabled": False
     },
     {
-        "id": "not", "type": "token",
-        "name": "NOT", "amount": "20",
-        "weight": 0, "enabled": False
+        "id": "not",
+        "type": "token",
+        "name": "NOT",
+        "asset": "NOT",
+        "amount": "20",
+        "weight": 0,
+        "enabled": False
     },
     {
-        "id": "dogs", "type": "token",
-        "name": "DOGS", "amount": "200",
-        "weight": 0, "enabled": False
+        "id": "dogs",
+        "type": "token",
+        "name": "DOGS",
+        "asset": "DOGS",
+        "amount": "200",
+        "weight": 0,
+        "enabled": False
     },
     {
-        "id": "cati", "type": "token",
-        "name": "CATI", "amount": "0.1",
-        "weight": 0, "enabled": False
+        "id": "cati",
+        "type": "token",
+        "name": "CATI",
+        "asset": "CATI",
+        "amount": "0.1",
+        "weight": 0,
+        "enabled": False
     },
     {
-        "id": "usdt", "type": "token",
-        "name": "USDT", "amount": "0.001",
-        "weight": 0, "enabled": False
+        "id": "usdt",
+        "type": "token",
+        "name": "USDT",
+        "asset": "USDT",
+        "amount": "0.001",
+        "weight": 0,
+        "enabled": False
     },
     {
-        "id": "empty", "type": "none",
-        "name": "No Prize", "amount": 0,
-        "weight": 58, "enabled": True
+        "id": "empty",
+        "type": "none",
+        "name": "No Prize",
+        "amount": 0,
+        "weight": 58,
+        "enabled": True
     }
 ]
 
@@ -127,9 +167,7 @@ def get_telegram_data(init_data):
         if not isinstance(user.get("id"), int):
             return None, None
 
-        start_param = data.get("start_param", "")
-
-        return user, start_param
+        return user, data.get("start_param", "")
 
     except (ValueError, KeyError, TypeError):
         return None, None
@@ -172,14 +210,12 @@ def valid_ton_address(address):
 
     address = address.strip()
 
-    # Friendly TON address
     if re.fullmatch(
         r"(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}",
         address
     ):
         return True
 
-    # Raw TON address
     if re.fullmatch(
         r"(0|-1):[0-9a-fA-F]{64}",
         address
@@ -187,6 +223,25 @@ def valid_ton_address(address):
         return True
 
     return False
+
+
+def parse_token_amount(value):
+    if isinstance(value, bool):
+        return None
+
+    try:
+        amount = Decimal(str(value))
+
+        if not amount.is_finite() or amount <= 0:
+            return None
+
+        if amount > Decimal("1000000000000000000"):
+            return None
+
+        return amount
+
+    except (InvalidOperation, ValueError, TypeError):
+        return None
 
 
 def init_database():
@@ -233,8 +288,8 @@ def init_database():
             ON referrals (inviter_id)
         """)
 
-        # New withdrawal table.
-        # Existing tables and user balances remain untouched.
+        # Keep the previous points-withdrawal table.
+        # Existing records are not deleted.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS withdrawal_requests (
                 id BIGSERIAL PRIMARY KEY,
@@ -266,11 +321,70 @@ def init_database():
             ON withdrawal_requests (telegram_id, created_at DESC)
         """)
 
-        # One pending request per user.
         conn.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS
             one_pending_withdrawal_per_user
             ON withdrawal_requests (telegram_id)
+            WHERE status = 'pending'
+        """)
+
+        # Separate token balances for each user and each asset.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS token_wallets (
+                telegram_id BIGINT NOT NULL,
+                asset TEXT NOT NULL,
+                balance NUMERIC(30, 9) NOT NULL DEFAULT 0,
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                PRIMARY KEY (telegram_id, asset),
+                CHECK (balance >= 0),
+                CHECK (
+                    asset IN ('GRAM', 'NOT', 'DOGS', 'CATI', 'USDT')
+                )
+            )
+        """)
+
+        # New token withdrawal requests.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS token_withdrawal_requests (
+                id BIGSERIAL PRIMARY KEY,
+                telegram_id BIGINT NOT NULL,
+                asset TEXT NOT NULL,
+                amount NUMERIC(30, 9) NOT NULL,
+                network TEXT NOT NULL DEFAULT 'TON',
+                wallet_address TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                CHECK (amount > 0),
+                CHECK (
+                    asset IN ('GRAM', 'NOT', 'DOGS', 'CATI', 'USDT')
+                ),
+                CHECK (network = 'TON'),
+                CHECK (
+                    status IN (
+                        'pending',
+                        'approved',
+                        'rejected',
+                        'paid'
+                    )
+                )
+            )
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS
+            token_withdrawal_user_idx
+            ON token_withdrawal_requests (
+                telegram_id,
+                created_at DESC
+            )
+        """)
+
+        # One pending withdrawal per user per asset.
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            one_pending_token_withdrawal
+            ON token_withdrawal_requests (telegram_id, asset)
             WHERE status = 'pending'
         """)
 
@@ -349,6 +463,46 @@ def register_new_user(conn, user, start_param):
     """, (inviter_id, user_id))
 
 
+def get_token_wallet(conn, user_id):
+    rows = conn.execute("""
+        SELECT asset, balance
+        FROM token_wallets
+        WHERE telegram_id = %s
+    """, (user_id,)).fetchall()
+
+    balances = {
+        asset: Decimal(str(balance))
+        for asset, balance in rows
+    }
+
+    result = []
+
+    for asset, minimum in TOKEN_MINIMUMS.items():
+        balance = balances.get(asset, Decimal("0"))
+
+        reserved = conn.execute("""
+            SELECT COALESCE(SUM(amount), 0)
+            FROM token_withdrawal_requests
+            WHERE telegram_id = %s
+              AND asset = %s
+              AND status = 'pending'
+        """, (user_id, asset)).fetchone()[0]
+
+        reserved = Decimal(str(reserved))
+        available = max(Decimal("0"), balance - reserved)
+
+        result.append({
+            "asset": asset,
+            "balance": str(balance),
+            "reserved": str(reserved),
+            "available": str(available),
+            "minimum_withdrawal": str(minimum),
+            "can_withdraw": available >= minimum
+        })
+
+    return result
+
+
 @app.route("/api/me", methods=["POST", "OPTIONS"])
 def me():
     if request.method == "OPTIONS":
@@ -389,6 +543,8 @@ def me():
               AND status = 'pending'
         """, (user["id"],)).fetchone()[0]
 
+        token_wallet = get_token_wallet(conn, user["id"])
+
     invite_code = f"ref_{user['id']}"
 
     invite_link = (
@@ -407,7 +563,28 @@ def me():
         "pending_referrals": pending_count,
 
         "referral_code": invite_code,
-        "referral_link": invite_link
+        "referral_link": invite_link,
+
+        "token_wallet": token_wallet
+    })
+
+
+@app.route("/api/wallet", methods=["POST", "OPTIONS"])
+def wallet():
+    if request.method == "OPTIONS":
+        return "", 204
+
+    user = authenticated_user()
+
+    if not user:
+        return jsonify({"error": "Invalid Telegram session"}), 401
+
+    with get_connection() as conn:
+        balances = get_token_wallet(conn, user["id"])
+
+    return jsonify({
+        "success": True,
+        "wallet": balances
     })
 
 
@@ -472,6 +649,23 @@ def spin():
             WHERE telegram_id = %s
         """, (new_points, new_spins, user["id"]))
 
+        # Add token prizes to the separate token wallet.
+        if prize["type"] == "token":
+            asset = prize["asset"]
+            token_amount = Decimal(str(prize["amount"]))
+
+            conn.execute("""
+                INSERT INTO token_wallets (
+                    telegram_id, asset, balance
+                )
+                VALUES (%s, %s, %s)
+                ON CONFLICT (telegram_id, asset)
+                DO UPDATE SET
+                    balance = token_wallets.balance
+                              + EXCLUDED.balance,
+                    updated_at = NOW()
+            """, (user["id"], asset, token_amount))
+
         conn.execute("""
             INSERT INTO spin_history (
                 telegram_id,
@@ -534,8 +728,8 @@ def spin():
     })
 
 
-@app.route("/api/withdrawals", methods=["POST", "OPTIONS"])
-def withdrawals():
+@app.route("/api/token-withdrawals", methods=["POST", "OPTIONS"])
+def token_withdrawals():
     if request.method == "OPTIONS":
         return "", 204
 
@@ -546,12 +740,27 @@ def withdrawals():
 
     data = request.get_json(silent=True) or {}
 
-    amount = data.get("amount_points")
+    asset = data.get("asset", "")
+    amount = parse_token_amount(data.get("amount"))
     wallet_address = data.get("wallet_address", "")
 
-    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+    if asset not in TOKEN_MINIMUMS:
         return jsonify({
-            "error": "Enter a valid points amount."
+            "error": "Unsupported token."
+        }), 400
+
+    if amount is None:
+        return jsonify({
+            "error": "Enter a valid token amount."
+        }), 400
+
+    minimum = TOKEN_MINIMUMS[asset]
+
+    if amount < minimum:
+        return jsonify({
+            "error": "Amount is below the minimum withdrawal.",
+            "asset": asset,
+            "minimum_withdrawal": str(minimum)
         }), 400
 
     if not isinstance(wallet_address, str):
@@ -568,8 +777,9 @@ def withdrawals():
 
     with get_connection() as conn:
 
+        # Lock the user row to prevent concurrent balance spending.
         row = conn.execute("""
-            SELECT points
+            SELECT telegram_id
             FROM users
             WHERE telegram_id = %s
             FOR UPDATE
@@ -580,42 +790,57 @@ def withdrawals():
                 "error": "User account not found."
             }), 404
 
-        points = row[0]
+        balance_row = conn.execute("""
+            SELECT balance
+            FROM token_wallets
+            WHERE telegram_id = %s
+              AND asset = %s
+            FOR UPDATE
+        """, (user["id"], asset)).fetchone()
+
+        balance = (
+            Decimal(str(balance_row[0]))
+            if balance_row
+            else Decimal("0")
+        )
 
         reserved = conn.execute("""
-            SELECT COALESCE(SUM(amount_points), 0)
-            FROM withdrawal_requests
+            SELECT COALESCE(SUM(amount), 0)
+            FROM token_withdrawal_requests
             WHERE telegram_id = %s
+              AND asset = %s
               AND status = 'pending'
-        """, (user["id"],)).fetchone()[0]
+        """, (user["id"], asset)).fetchone()[0]
 
-        available = points - reserved
+        available = balance - Decimal(str(reserved))
 
         if amount > available:
             return jsonify({
-                "error": "Not enough available points.",
-                "points": points,
-                "available_points": max(0, available)
+                "error": "Not enough available token balance.",
+                "asset": asset,
+                "balance": str(balance),
+                "available": str(max(Decimal("0"), available))
             }), 400
 
         existing = conn.execute("""
             SELECT id
-            FROM withdrawal_requests
+            FROM token_withdrawal_requests
             WHERE telegram_id = %s
+              AND asset = %s
               AND status = 'pending'
             LIMIT 1
-        """, (user["id"],)).fetchone()
+        """, (user["id"], asset)).fetchone()
 
         if existing:
             return jsonify({
-                "error": "You already have a pending withdrawal request."
+                "error": "You already have a pending request for this token."
             }), 409
 
         created = conn.execute("""
-            INSERT INTO withdrawal_requests (
+            INSERT INTO token_withdrawal_requests (
                 telegram_id,
-                amount_points,
                 asset,
+                amount,
                 network,
                 wallet_address,
                 status
@@ -624,8 +849,8 @@ def withdrawals():
             RETURNING id, created_at
         """, (
             user["id"],
+            asset,
             amount,
-            WITHDRAWAL_ASSET,
             WITHDRAWAL_NETWORK,
             wallet_address
         )).fetchone()
@@ -634,17 +859,75 @@ def withdrawals():
 
     return jsonify({
         "success": True,
-        "message": "Withdrawal request submitted.",
+        "message": "Token withdrawal request submitted.",
         "request": {
             "id": request_id,
-            "amount_points": amount,
-            "asset": WITHDRAWAL_ASSET,
+            "asset": asset,
+            "amount": str(amount),
             "network": WITHDRAWAL_NETWORK,
             "wallet_address": wallet_address,
             "status": "pending",
             "created_at": created_at.isoformat()
         }
     }), 201
+
+
+@app.route("/api/token-withdrawals/list", methods=["POST", "OPTIONS"])
+def token_withdrawal_list():
+    if request.method == "OPTIONS":
+        return "", 204
+
+    user = authenticated_user()
+
+    if not user:
+        return jsonify({"error": "Invalid Telegram session"}), 401
+
+    with get_connection() as conn:
+        rows = conn.execute("""
+            SELECT
+                id,
+                asset,
+                amount,
+                network,
+                wallet_address,
+                status,
+                created_at
+            FROM token_withdrawal_requests
+            WHERE telegram_id = %s
+            ORDER BY created_at DESC
+            LIMIT 50
+        """, (user["id"],)).fetchall()
+
+    requests_list = []
+
+    for row in rows:
+        requests_list.append({
+            "id": row[0],
+            "asset": row[1],
+            "amount": str(row[2]),
+            "network": row[3],
+            "wallet_address": row[4],
+            "status": row[5],
+            "created_at": row[6].isoformat()
+        })
+
+    return jsonify({
+        "success": True,
+        "requests": requests_list
+    })
+
+
+# Previous points-withdrawal endpoints are kept for compatibility.
+# The new frontend should use /api/token-withdrawals instead.
+
+@app.route("/api/withdrawals", methods=["POST", "OPTIONS"])
+def withdrawals():
+    if request.method == "OPTIONS":
+        return "", 204
+
+    return jsonify({
+        "error": "Points withdrawals are no longer supported. Use token withdrawals."
+    }), 410
 
 
 @app.route("/api/withdrawals/list", methods=["POST", "OPTIONS"])
