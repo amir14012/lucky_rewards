@@ -5,6 +5,7 @@ import json
 import hashlib
 import time
 import secrets
+import re
 from urllib.parse import parse_qsl
 
 import psycopg
@@ -16,96 +17,79 @@ TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 ALLOWED_ORIGIN = "https://amir14012.github.io"
 
-SPIN_COST = 50
+BOT_USERNAME = "LuckySpinHubBot"
+APP_SHORT_NAME = "luckyspin"
 
-# وزن‌ها از بین جوایز فعال محاسبه می‌شوند.
-# توکن‌ها تا زمان تأمین خزانه غیرفعال هستند.
+SPIN_COST = 50
+INVITER_REWARD = 100
+INVITEE_REWARD = 50
+
 PRIZES = [
     {
-        "id": "coins_30",
-        "type": "coin",
-        "name": "30 Coins",
-        "amount": 30,
-        "weight": 30,
-        "enabled": True
+        "id": "coins_30", "type": "coin",
+        "name": "30 Coins", "amount": 30,
+        "weight": 30, "enabled": True
     },
     {
-        "id": "coins_50",
-        "type": "coin",
-        "name": "50 Coins",
-        "amount": 50,
-        "weight": 10,
-        "enabled": True
+        "id": "coins_50", "type": "coin",
+        "name": "50 Coins", "amount": 50,
+        "weight": 10, "enabled": True
     },
     {
-        "id": "coins_100",
-        "type": "coin",
-        "name": "100 Coins",
-        "amount": 100,
-        "weight": 2,
-        "enabled": True
+        "id": "coins_100", "type": "coin",
+        "name": "100 Coins", "amount": 100,
+        "weight": 2, "enabled": True
     },
     {
-        "id": "gram",
-        "type": "token",
-        "name": "GRAM",
-        "amount": "0.01",
-        "weight": 0,
-        "enabled": False
+        "id": "gram", "type": "token",
+        "name": "GRAM", "amount": "0.01",
+        "weight": 0, "enabled": False
     },
     {
-        "id": "not",
-        "type": "token",
-        "name": "NOT",
-        "amount": "20",
-        "weight": 0,
-        "enabled": False
+        "id": "not", "type": "token",
+        "name": "NOT", "amount": "20",
+        "weight": 0, "enabled": False
     },
     {
-        "id": "dogs",
-        "type": "token",
-        "name": "DOGS",
-        "amount": "200",
-        "weight": 0,
-        "enabled": False
+        "id": "dogs", "type": "token",
+        "name": "DOGS", "amount": "200",
+        "weight": 0, "enabled": False
     },
     {
-        "id": "cati",
-        "type": "token",
-        "name": "CATI",
-        "amount": "0.1",
-        "weight": 0,
-        "enabled": False
+        "id": "cati", "type": "token",
+        "name": "CATI", "amount": "0.1",
+        "weight": 0, "enabled": False
     },
     {
-        "id": "usdt",
-        "type": "token",
-        "name": "USDT",
-        "amount": "0.001",
-        "weight": 0,
-        "enabled": False
+        "id": "usdt", "type": "token",
+        "name": "USDT", "amount": "0.001",
+        "weight": 0, "enabled": False
     },
     {
-        "id": "empty",
-        "type": "none",
-        "name": "No Prize",
-        "amount": 0,
-        "weight": 58,
-        "enabled": True
+        "id": "empty", "type": "none",
+        "name": "No Prize", "amount": 0,
+        "weight": 58, "enabled": True
     }
 ]
 
 
-def get_user(init_data):
+def get_connection():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured")
+
+    return psycopg.connect(DATABASE_URL)
+
+
+def get_telegram_data(init_data):
     if not TOKEN or not init_data:
-        return None
+        return None, None
 
     try:
         data = dict(parse_qsl(init_data))
         received_hash = data.pop("hash", None)
 
         if not received_hash:
-            return None
+            return None, None
 
         check_string = "\n".join(
             f"{k}={v}" for k, v in sorted(data.items())
@@ -124,33 +108,63 @@ def get_user(init_data):
         ).hexdigest()
 
         if not hmac.compare_digest(calculated_hash, received_hash):
-            return None
+            return None, None
 
         auth_date = int(data.get("auth_date", "0"))
 
-        if time.time() - auth_date > 86400 or auth_date > time.time() + 60:
-            return None
+        if time.time() - auth_date > 86400:
+            return None, None
+
+        if auth_date > time.time() + 60:
+            return None, None
 
         user = json.loads(data["user"])
 
         if not isinstance(user.get("id"), int):
-            return None
+            return None, None
 
-        return user
+        start_param = data.get("start_param", "")
+
+        return user, start_param
 
     except (ValueError, KeyError, TypeError):
+        return None, None
+
+
+def authenticated_data():
+    body = request.get_json(silent=True) or {}
+    return get_telegram_data(body.get("initData", ""))
+
+
+def authenticated_user():
+    user, _ = authenticated_data()
+    return user
+
+
+def get_inviter_id(start_param):
+    if not isinstance(start_param, str):
         return None
 
+    match = re.fullmatch(r"ref_([0-9]{1,19})", start_param)
 
-def get_connection():
-    if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not configured")
+    if not match:
+        return None
 
-    return psycopg.connect(DATABASE_URL)
+    try:
+        inviter_id = int(match.group(1))
+
+        if inviter_id <= 0 or inviter_id > 9223372036854775807:
+            return None
+
+        return inviter_id
+
+    except ValueError:
+        return None
 
 
 def init_database():
     with get_connection() as conn:
+
         conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 telegram_id BIGINT PRIMARY KEY,
@@ -173,6 +187,25 @@ def init_database():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS referrals (
+                id BIGSERIAL PRIMARY KEY,
+                inviter_id BIGINT NOT NULL,
+                invitee_id BIGINT NOT NULL UNIQUE,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                rewarded_at TIMESTAMPTZ,
+                CHECK (inviter_id <> invitee_id),
+                CHECK (status IN ('pending', 'completed'))
+            )
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS
+            referrals_inviter_idx
+            ON referrals (inviter_id)
+        """)
+
 
 init_database()
 
@@ -190,11 +223,6 @@ def cors(response):
     return response
 
 
-def authenticated_user():
-    body = request.get_json(silent=True) or {}
-    return get_user(body.get("initData", ""))
-
-
 def choose_prize():
     active = [
         prize for prize in PRIZES
@@ -210,10 +238,49 @@ def choose_prize():
 
     for prize in active:
         number -= prize["weight"]
+
         if number < 0:
             return prize
 
     raise RuntimeError("Prize selection failed")
+
+
+def register_new_user(conn, user, start_param):
+    user_id = user["id"]
+
+    inserted = conn.execute("""
+        INSERT INTO users (telegram_id, username)
+        VALUES (%s, %s)
+        ON CONFLICT (telegram_id) DO NOTHING
+        RETURNING telegram_id
+    """, (user_id, user.get("username", ""))).fetchone()
+
+    # فقط کاربرانی که واقعاً برای اولین بار ثبت می‌شوند
+    # می‌توانند دعوت‌کننده داشته باشند.
+    if not inserted:
+        return
+
+    inviter_id = get_inviter_id(start_param)
+
+    if not inviter_id or inviter_id == user_id:
+        return
+
+    inviter = conn.execute("""
+        SELECT telegram_id
+        FROM users
+        WHERE telegram_id = %s
+    """, (inviter_id,)).fetchone()
+
+    if not inviter:
+        return
+
+    conn.execute("""
+        INSERT INTO referrals (
+            inviter_id, invitee_id, status
+        )
+        VALUES (%s, %s, 'pending')
+        ON CONFLICT (invitee_id) DO NOTHING
+    """, (inviter_id, user_id))
 
 
 @app.route("/api/me", methods=["POST", "OPTIONS"])
@@ -221,17 +288,13 @@ def me():
     if request.method == "OPTIONS":
         return "", 204
 
-    user = authenticated_user()
+    user, start_param = authenticated_data()
 
     if not user:
         return jsonify({"error": "Invalid Telegram session"}), 401
 
     with get_connection() as conn:
-        conn.execute("""
-            INSERT INTO users (telegram_id, username)
-            VALUES (%s, %s)
-            ON CONFLICT (telegram_id) DO NOTHING
-        """, (user["id"], user.get("username", "")))
+        register_new_user(conn, user, start_param)
 
         row = conn.execute("""
             SELECT points, spins
@@ -239,9 +302,34 @@ def me():
             WHERE telegram_id = %s
         """, (user["id"],)).fetchone()
 
+        referral_count = conn.execute("""
+            SELECT COUNT(*)
+            FROM referrals
+            WHERE inviter_id = %s
+              AND status = 'completed'
+        """, (user["id"],)).fetchone()[0]
+
+        pending_count = conn.execute("""
+            SELECT COUNT(*)
+            FROM referrals
+            WHERE inviter_id = %s
+              AND status = 'pending'
+        """, (user["id"],)).fetchone()[0]
+
+    invite_code = f"ref_{user['id']}"
+
+    invite_link = (
+        f"https://t.me/{BOT_USERNAME}/"
+        f"{APP_SHORT_NAME}?startapp={invite_code}"
+    )
+
     return jsonify({
         "points": row[0],
-        "spins": row[1]
+        "spins": row[1],
+        "referrals": referral_count,
+        "pending_referrals": pending_count,
+        "referral_code": invite_code,
+        "referral_link": invite_link
     })
 
 
@@ -256,6 +344,7 @@ def spin():
         return jsonify({"error": "Invalid Telegram session"}), 401
 
     with get_connection() as conn:
+
         conn.execute("""
             INSERT INTO users (telegram_id, username)
             VALUES (%s, %s)
@@ -312,9 +401,43 @@ def spin():
             str(prize["amount"])
         ))
 
+        # پرداخت پاداش دعوت فقط بعد از اولین چرخش موفق
+        referral = conn.execute("""
+            UPDATE referrals
+            SET status = 'completed',
+                rewarded_at = NOW()
+            WHERE invitee_id = %s
+              AND status = 'pending'
+            RETURNING inviter_id
+        """, (user["id"],)).fetchone()
+
+        referral_reward = 0
+
+        if referral:
+            inviter_id = referral[0]
+
+            # 50 سکه برای دوست جدید
+            new_points += INVITEE_REWARD
+
+            conn.execute("""
+                UPDATE users
+                SET points = points + %s
+                WHERE telegram_id = %s
+            """, (INVITEE_REWARD, user["id"]))
+
+            # 100 سکه برای دعوت‌کننده
+            conn.execute("""
+                UPDATE users
+                SET points = points + %s
+                WHERE telegram_id = %s
+            """, (INVITER_REWARD, inviter_id))
+
+            referral_reward = INVITEE_REWARD
+
     return jsonify({
         "success": True,
         "reward": coin_reward,
+        "referral_reward": referral_reward,
         "prize": {
             "id": prize["id"],
             "type": prize["type"],
