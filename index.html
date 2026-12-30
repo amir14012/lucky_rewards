@@ -11,122 +11,59 @@
 
 <style>
 *{box-sizing:border-box}
-
 body{
- margin:0;
- background:#10111b;
- color:white;
- font-family:Arial,sans-serif;
- padding-bottom:100px;
+ margin:0;background:#10111b;color:white;
+ font-family:Arial,sans-serif;padding-bottom:100px;
 }
-
 header{
- padding:22px 16px;
- display:flex;
- justify-content:space-between;
- align-items:center;
+ padding:22px 16px;display:flex;
+ justify-content:space-between;align-items:center;
 }
-
-.logo{
- font-size:21px;
- font-weight:bold;
- color:#f5ae32;
-}
-
+.logo{font-size:21px;font-weight:bold;color:#f5ae32}
 .balance{
- background:#202231;
- padding:11px 15px;
- border-radius:15px;
- color:#ffc44c;
+ background:#202231;padding:11px 15px;
+ border-radius:15px;color:#ffc44c;
 }
-
 .page{display:none;padding:15px}
 .page.active{display:block}
-
 .card{
- background:#1b1d2b;
- border-radius:22px;
- padding:20px;
- margin-bottom:18px;
- text-align:center;
+ background:#1b1d2b;border-radius:22px;
+ padding:20px;margin-bottom:18px;text-align:center;
 }
-
 h2{color:#ffbd45}
 .muted{color:#9295a8;font-size:14px}
 .big{font-size:30px;font-weight:bold;margin:15px}
-
 button{
- border:0;
- border-radius:14px;
- padding:15px 25px;
- font-weight:bold;
- background:#f5ae32;
- color:#171717;
- font-size:15px;
- cursor:pointer;
+ border:0;border-radius:14px;padding:15px 25px;
+ font-weight:bold;background:#f5ae32;color:#171717;
+ font-size:15px;cursor:pointer;
 }
-
 button:disabled{opacity:.5}
-
 .secondary{
- background:#292d40;
- color:#ffc44c;
- margin-top:10px;
- width:100%;
+ background:#292d40;color:#ffc44c;
+ margin-top:10px;width:100%;
 }
-
 .ref-link{
- background:#11131e;
- border:1px solid #34364a;
- border-radius:12px;
- padding:12px;
- font-size:12px;
- overflow-wrap:anywhere;
- margin:15px 0;
- color:#ffc44c;
+ background:#11131e;border:1px solid #34364a;
+ border-radius:12px;padding:12px;font-size:12px;
+ overflow-wrap:anywhere;margin:15px 0;color:#ffc44c;
 }
-
-.stats{
- display:flex;
- gap:10px;
- margin:15px 0;
-}
-
+.stats{display:flex;gap:10px;margin:15px 0}
 .stat{
- flex:1;
- background:#242638;
- border-radius:14px;
- padding:15px 5px;
+ flex:1;background:#242638;border-radius:14px;padding:15px 5px;
 }
-
-.stat strong{
- display:block;
- font-size:24px;
- color:#ffc44c;
-}
-
-.stat span{
- font-size:12px;
- color:#9295a8;
-}
+.stat strong{display:block;font-size:24px;color:#ffc44c}
+.stat span{font-size:12px;color:#9295a8}
 
 /* NEON WHEEL */
-
 .wheel-wrap{
- position:relative;
- width:310px;
- height:310px;
- max-width:100%;
- margin:30px auto;
+ position:relative;width:310px;height:310px;
+ max-width:100%;margin:30px auto;
  filter:drop-shadow(0 0 16px #00f5ff55);
 }
-
 .wheel{
- width:100%;
- height:100%;
- border-radius:50%;
+ width:100%;height:100%;border-radius:50%;
  border:9px solid #25283e;
-
  background:conic-gradient(
  #ffbd38 0deg 40deg,
  #101a35 40deg 80deg,
@@ -138,172 +75,95 @@ button:disabled{opacity:.5}
  #102c29 280deg 320deg,
  #39ed9b 320deg 360deg
  );
-
- position:relative;
- overflow:hidden;
-
+ position:relative;overflow:hidden;
  transition:transform 5.5s cubic-bezier(.12,.75,.08,1);
-
- box-shadow:
- 0 0 12px #00e5ff,
- 0 0 28px #a855f788,
- 0 0 55px #ff2f9255,
- inset 0 0 22px #000000aa;
+ box-shadow:0 0 12px #00e5ff,0 0 28px #a855f788,
+ 0 0 55px #ff2f9255,inset 0 0 22px #000000aa;
 }
-
 .wheel::before{
- content:"";
- position:absolute;
- inset:5px;
- border-radius:50%;
+ content:"";position:absolute;inset:5px;border-radius:50%;
  border:2px solid #ffffff55;
  box-shadow:inset 0 0 18px #ffffff22;
- pointer-events:none;
- z-index:1;
+ pointer-events:none;z-index:1;
 }
-
 .wheel::after{
- content:"";
- position:absolute;
- inset:15px;
- border-radius:50%;
- border:1px dashed #ffffff55;
- pointer-events:none;
- z-index:1;
+ content:"";position:absolute;inset:15px;border-radius:50%;
+ border:1px dashed #ffffff55;pointer-events:none;z-index:1;
 }
-
 .wheel-label{
- position:absolute;
- width:75px;
- text-align:center;
- font-size:11px;
- font-weight:bold;
- line-height:1.3;
- color:#fff;
- left:50%;
- top:50%;
- transform-origin:center;
- text-shadow:0 0 5px #fff,0 0 10px #00e5ff;
- z-index:2;
+ position:absolute;width:75px;text-align:center;
+ font-size:11px;font-weight:bold;line-height:1.3;
+ color:#fff;left:50%;top:50%;transform-origin:center;
+ text-shadow:0 0 5px #fff,0 0 10px #00e5ff;z-index:2;
 }
-
-.wheel-label span{
- display:block;
- font-size:21px;
- margin-bottom:4px;
+.wheel-logo{
+ display:block;width:27px;height:27px;
+ object-fit:contain;margin:0 auto 4px;
+ border-radius:50%;
  filter:drop-shadow(0 0 5px #ffffff99);
 }
-
 .wheel-center{
- position:absolute;
- width:78px;
- height:78px;
- left:50%;
- top:50%;
- transform:translate(-50%,-50%);
+ position:absolute;width:78px;height:78px;
+ left:50%;top:50%;transform:translate(-50%,-50%);
  border-radius:50%;
  background:radial-gradient(circle at 35% 30%,#424969,#101321 70%);
- border:4px solid #00e5ff;
- display:flex;
- align-items:center;
- justify-content:center;
- font-size:32px;
- z-index:3;
- box-shadow:
- 0 0 10px #00e5ff,
- 0 0 22px #a855f7,
- inset 0 0 12px #000;
+ border:4px solid #00e5ff;display:flex;
+ align-items:center;justify-content:center;
+ font-size:32px;z-index:3;
+ box-shadow:0 0 10px #00e5ff,0 0 22px #a855f7,inset 0 0 12px #000;
 }
-
 .pointer{
- position:absolute;
- z-index:5;
- top:-7px;
- left:50%;
- transform:translateX(-50%);
- width:0;
- height:0;
+ position:absolute;z-index:5;top:-7px;left:50%;
+ transform:translateX(-50%);width:0;height:0;
  border-left:15px solid transparent;
  border-right:15px solid transparent;
  border-top:29px solid #00f5ff;
- filter:
- drop-shadow(0 0 5px #00e5ff)
- drop-shadow(0 0 10px #00e5ff);
+ filter:drop-shadow(0 0 5px #00e5ff) drop-shadow(0 0 10px #00e5ff);
 }
 
 /* WALLET */
-
 .token-list{
- display:flex;
- flex-direction:column;
- gap:10px;
- margin-top:15px;
- text-align:left;
+ display:flex;flex-direction:column;gap:10px;
+ margin-top:15px;text-align:left;
 }
-
 .token-item{
- background:#242638;
- border:1px solid #34364a;
- border-radius:14px;
- padding:14px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:10px;
+ background:#242638;border:1px solid #34364a;
+ border-radius:14px;padding:14px;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;
 }
-
 .token-name{font-weight:bold;color:#ffc44c}
+.token-title{display:flex;align-items:center;gap:8px}
+.token-logo{
+ width:38px;height:38px;object-fit:contain;
+ border-radius:50%;background:#fff;flex-shrink:0;
+}
 .token-balance{font-size:17px;font-weight:bold}
 .token-info{font-size:12px;color:#9295a8;margin-top:5px}
 .token-status{font-size:11px;color:#9da1b5;margin-top:5px}
 
 .field{
- width:100%;
- padding:14px;
- margin:8px 0;
- border:1px solid #383b50;
- border-radius:12px;
- background:#11131e;
- color:white;
- font-size:15px;
- outline:none;
+ width:100%;padding:14px;margin:8px 0;
+ border:1px solid #383b50;border-radius:12px;
+ background:#11131e;color:white;font-size:15px;outline:none;
 }
-
 .field:focus{border-color:#f5ae32}
-
 .field-label{
- display:block;
- text-align:left;
- color:#b9bbca;
- font-size:13px;
- margin-top:14px;
+ display:block;text-align:left;color:#b9bbca;
+ font-size:13px;margin-top:14px;
 }
-
 .withdraw-card{text-align:left}
 .withdraw-card h2{text-align:center}
 .withdraw-card button{width:100%;margin-top:12px}
-
 .notice{
- background:#292638;
- border:1px solid #55462d;
- padding:12px;
- border-radius:12px;
- color:#e7c68e;
- font-size:12px;
- line-height:1.6;
- margin:12px 0;
+ background:#292638;border:1px solid #55462d;
+ padding:12px;border-radius:12px;color:#e7c68e;
+ font-size:12px;line-height:1.6;margin:12px 0;
 }
-
 .history-item{
- background:#242638;
- border-radius:12px;
- padding:13px;
- margin-top:10px;
- text-align:left;
- font-size:13px;
- overflow-wrap:anywhere;
+ background:#242638;border-radius:12px;padding:13px;
+ margin-top:10px;text-align:left;font-size:13px;overflow-wrap:anywhere;
 }
-
 .history-item strong{color:#ffc44c}
 .status-pending{color:#ffc44c}
 .status-paid{color:#5ce0a2}
@@ -311,39 +171,20 @@ button:disabled{opacity:.5}
 .status-approved{color:#8ac8ff}
 
 /* NAVIGATION */
-
 nav{
- position:fixed;
- bottom:0;
- left:0;
- right:0;
- background:#191a28;
- display:flex;
- justify-content:space-around;
- padding:14px 4px 22px;
- border-top:1px solid #303143;
- z-index:10;
+ position:fixed;bottom:0;left:0;right:0;
+ background:#191a28;display:flex;justify-content:space-around;
+ padding:14px 4px 22px;border-top:1px solid #303143;z-index:10;
 }
-
 nav button{
- background:transparent;
- color:#9295a8;
- padding:8px 3px;
- font-size:12px;
+ background:transparent;color:#9295a8;
+ padding:8px 3px;font-size:12px;
 }
-
 nav button.active{color:#ffc04a}
-
 nav .spin-nav{
- background:#f5ae32;
- color:#171717;
- border-radius:50%;
- width:58px;
- height:58px;
- margin-top:-30px;
- font-size:24px;
+ background:#f5ae32;color:#171717;border-radius:50%;
+ width:58px;height:58px;margin-top:-30px;font-size:24px;
 }
-
 </style>
 </head>
 
@@ -362,7 +203,6 @@ nav .spin-nav{
   <p class="muted">Your Total Points</p>
   <button onclick="showPage('spin')">PLAY NOW 🎡</button>
  </div>
-
  <div class="card">
   <h2>Daily Bonus 🎁</h2>
   <p class="muted">Come back every day for rewards.</p>
@@ -377,7 +217,6 @@ nav .spin-nav{
 
   <div class="wheel-wrap">
    <div class="pointer"></div>
-
    <div class="wheel" id="wheel">
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(20deg) translateY(-105px) rotate(-20deg)">
@@ -385,7 +224,8 @@ nav .spin-nav{
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(60deg) translateY(-105px) rotate(-60deg)">
-     <span>💎</span>GRAM<br>0.01
+     <img class="wheel-logo" src="https://ton.org/assets/media/gram-logo.png" alt="GRAM" onerror="this.outerHTML='💎'">
+     GRAM<br>0.01
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(100deg) translateY(-105px) rotate(-100deg)">
@@ -393,11 +233,13 @@ nav .spin-nav{
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(140deg) translateY(-105px) rotate(-140deg)">
-     <span>🔷</span>NOT<br>20
+     <img class="wheel-logo" src="https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/notcoin/large.png" alt="NOT" onerror="this.outerHTML='🔷'">
+     NOT<br>20
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(180deg) translateY(-105px) rotate(-180deg)">
-     <span>🐶</span>DOGS<br>200
+     <img class="wheel-logo" src="https://cryptologos.cc/logos/dogs-dogs-logo.svg?v=040" alt="DOGS" onerror="this.outerHTML='🐶'">
+     DOGS<br>200
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(220deg) translateY(-105px) rotate(-220deg)">
@@ -405,11 +247,13 @@ nav .spin-nav{
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(260deg) translateY(-105px) rotate(-260deg)">
-     <span>🐾</span>CATI<br>0.1
+     <img class="wheel-logo" src="https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/catizen/large.png" alt="CATI" onerror="this.outerHTML='🐾'">
+     CATI<br>0.1
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(300deg) translateY(-105px) rotate(-300deg)">
-     <span>💵</span>USDT<br>0.001
+     <img class="wheel-logo" src="https://tether.to/images/logoCircle.png" alt="USDT" onerror="this.outerHTML='💵'">
+     USDT<br>0.001
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(340deg) translateY(-105px) rotate(-340deg)">
@@ -417,7 +261,6 @@ nav .spin-nav{
     </div>
 
    </div>
-
    <div class="wheel-center">🎁</div>
   </div>
 
@@ -428,7 +271,6 @@ nav .spin-nav{
 </section>
 
 <section class="page" id="wallet">
-
  <div class="card">
   <h2>💰 My Wallet</h2>
   <p class="muted">Your game points</p>
@@ -439,24 +281,20 @@ nav .spin-nav{
  <div class="card">
   <h2>💎 Token Balances</h2>
   <p class="muted">Each token has its own balance and withdrawal limit.</p>
-
   <div id="tokenWallet" class="token-list">
    <p class="muted">Loading token balances...</p>
   </div>
-
   <button class="secondary" onclick="loadWallet()">🔄 REFRESH BALANCES</button>
  </div>
 
  <div class="card withdraw-card">
   <h2>💸 Withdraw Tokens</h2>
-
   <div class="notice">
    Select a token, enter the amount and your TON wallet address.
    Withdrawals are subject to review. This feature currently registers requests only.
   </div>
 
   <label class="field-label" for="withdrawAsset">Select token</label>
-
   <select id="withdrawAsset" class="field" onchange="updateWithdrawInfo()">
    <option value="GRAM">GRAM</option>
    <option value="NOT">NOT Coin</option>
@@ -468,28 +306,12 @@ nav .spin-nav{
   <p id="withdrawInfo" class="muted">Minimum withdrawal: 3 GRAM</p>
 
   <label class="field-label" for="withdrawAmount">Amount to withdraw</label>
-  <input
-   id="withdrawAmount"
-   class="field"
-   type="number"
-   min="0"
-   step="any"
-   placeholder="Enter token amount"
-  >
+  <input id="withdrawAmount" class="field" type="number" min="0" step="any" placeholder="Enter token amount">
 
   <label class="field-label" for="walletAddress">TON wallet address</label>
-  <input
-   id="walletAddress"
-   class="field"
-   type="text"
-   placeholder="Enter your wallet address"
-   autocomplete="off"
-  >
+  <input id="walletAddress" class="field" type="text" placeholder="Enter your wallet address" autocomplete="off">
 
-  <button id="withdrawButton" onclick="submitWithdrawal()">
-   REQUEST WITHDRAWAL
-  </button>
-
+  <button id="withdrawButton" onclick="submitWithdrawal()">REQUEST WITHDRAWAL</button>
   <p id="withdrawResult" class="muted"></p>
  </div>
 
@@ -498,12 +320,8 @@ nav .spin-nav{
   <div id="withdrawalHistory">
    <p class="muted">Loading history...</p>
   </div>
-
-  <button class="secondary" onclick="loadWithdrawalHistory()">
-   🔄 REFRESH HISTORY
-  </button>
+  <button class="secondary" onclick="loadWithdrawalHistory()">🔄 REFRESH HISTORY</button>
  </div>
-
 </section>
 
 <section class="page" id="invite">
@@ -512,21 +330,11 @@ nav .spin-nav{
   <p class="muted">Invite friends and earn rewards together!</p>
 
   <div class="stats">
-   <div class="stat">
-    <strong id="completedReferrals">0</strong>
-    <span>Successful</span>
-   </div>
-
-   <div class="stat">
-    <strong id="pendingReferrals">0</strong>
-    <span>Pending</span>
-   </div>
+   <div class="stat"><strong id="completedReferrals">0</strong><span>Successful</span></div>
+   <div class="stat"><strong id="pendingReferrals">0</strong><span>Pending</span></div>
   </div>
 
-  <div class="ref-link" id="referralLink">
-   Your referral link is loading...
-  </div>
-
+  <div class="ref-link" id="referralLink">Your referral link is loading...</div>
   <button onclick="shareInvite()">INVITE FRIENDS 👥</button>
   <button class="secondary" onclick="copyInvite()">COPY INVITE LINK</button>
 
@@ -535,7 +343,6 @@ nav .spin-nav{
    <p class="muted">You get 100 coins for every friend who completes their first spin.</p>
    <p class="muted">Your invited friend gets 50 bonus coins after their first successful spin.</p>
   </div>
-
   <p id="inviteStatus" class="muted">Loading referral information...</p>
  </div>
 </section>
@@ -545,17 +352,12 @@ nav .spin-nav{
   <h2>📋 Daily Tasks</h2>
   <p class="muted">Complete tasks to earn more points.</p>
  </div>
-
  <div class="card">
   <h2>📺 Watch an Ad</h2>
   <p class="muted">Watch an advertisement and support Lucky Rewards.</p>
   <div class="big">🎁 +20 Coins</div>
-
   <button id="adButton" onclick="watchAd()">WATCH AD</button>
-
-  <p id="adResult" class="muted">
-   Press the button to watch an advertisement.
-  </p>
+  <p id="adResult" class="muted">Press the button to watch an advertisement.</p>
  </div>
 </section>
 
@@ -568,9 +370,7 @@ nav .spin-nav{
 </nav>
 
 <script>
-
 const tg = window.Telegram.WebApp;
-
 tg.ready();
 tg.expand();
 
@@ -584,32 +384,36 @@ let adPlaying = false;
 let AdController = null;
 let myReferralLink = "";
 let tokenWallet = [];
-
 let wheelRotation = 0;
 
 const prizeOrder = [
- "coins_30",
- "gram",
- "coins_50",
- "not",
- "dogs",
- "coins_100",
- "cati",
- "usdt",
- "empty"
+ "coins_30","gram","coins_50","not","dogs",
+ "coins_100","cati","usdt","empty"
 ];
 
 const tokenMinimums = {
- GRAM:"3",
- NOT:"10000",
- DOGS:"135000",
- CATI:"70",
- USDT:"3"
+ GRAM:"3",NOT:"10000",DOGS:"135000",CATI:"70",USDT:"3"
+};
+
+/* TOKEN LOGOS */
+const tokenLogos = {
+ GRAM:"https://ton.org/assets/media/gram-logo.png",
+ NOT:"https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/notcoin/large.png",
+ DOGS:"https://cryptologos.cc/logos/dogs-dogs-logo.svg?v=040",
+ CATI:"https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/catizen/large.png",
+ USDT:"https://tether.to/images/logoCircle.png"
+};
+
+const tokenNames = {
+ GRAM:"GRAM",
+ NOT:"NOT Coin",
+ DOGS:"DOGS",
+ CATI:"CATI",
+ USDT:"USDT"
 };
 
 function update(){
  const display = points === null ? "..." : points;
-
  document.getElementById("topPoints").innerText = display;
  document.getElementById("homePoints").innerText = display;
  document.getElementById("walletPoints").innerText = display;
@@ -624,15 +428,12 @@ function updateReferral(data){
 
  if(data.referral_link){
   myReferralLink = data.referral_link;
-
   document.getElementById("referralLink").innerText = myReferralLink;
-
   document.getElementById("inviteStatus").innerText =
    "Share your link with friends to earn rewards!";
  }else{
   document.getElementById("referralLink").innerText =
    "Referral link is not available.";
-
   document.getElementById("inviteStatus").innerText =
    "Could not load your referral link.";
  }
@@ -644,13 +445,8 @@ function initializeAds(){
    console.error("AdsGram SDK not loaded");
    return false;
   }
-
-  AdController = window.Adsgram.init({
-   blockId: ADSGRAM_BLOCK_ID
-  });
-
+  AdController = window.Adsgram.init({blockId:ADSGRAM_BLOCK_ID});
   return true;
-
  }catch(error){
   console.error("AdsGram initialization error:",error);
   return false;
@@ -661,88 +457,55 @@ async function postAPI(endpoint,body={}){
  const response = await fetch(API+endpoint,{
   method:"POST",
   headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   initData:tg.initData,
-   ...body
-  })
+  body:JSON.stringify({initData:tg.initData,...body})
  });
-
  const data = await response.json();
-
- if(!response.ok){
-  throw new Error(data.error || "Request failed");
- }
-
+ if(!response.ok) throw new Error(data.error || "Request failed");
  return data;
 }
 
 async function loadMe(){
  update();
-
  if(!tg.initData){
   document.getElementById("result").innerText =
    "Please open this game inside Telegram.";
   return;
  }
-
  try{
   const data = await postAPI("/api/me");
-
   points = data.points;
   spins = data.spins;
-
   update();
   updateReferral(data);
-
   if(data.token_wallet){
    tokenWallet = data.token_wallet;
    renderTokenWallet();
   }
-
   document.getElementById("result").innerText = "Good luck!";
-
  }catch(error){
   document.getElementById("result").innerText =
    "Connection error. Please try again.";
-
   document.getElementById("inviteStatus").innerText =
    "Could not connect to the server.";
-
   console.error(error);
  }
 }
 
 function showPage(id,btn){
- document.querySelectorAll(".page").forEach(p =>
-  p.classList.remove("active")
- );
-
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.getElementById(id).classList.add("active");
-
- document.querySelectorAll("nav button").forEach(b =>
-  b.classList.remove("active")
- );
-
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
  if(btn) btn.classList.add("active");
-
- if(id === "wallet"){
+ if(id==="wallet"){
   loadWallet();
   loadWithdrawalHistory();
  }
 }
 
+/* WALLET LOGO RENDERING */
 function renderTokenWallet(){
  const container = document.getElementById("tokenWallet");
-
  if(!container) return;
-
- const names = {
-  GRAM:"💎 GRAM",
-  NOT:"🔷 NOT Coin",
-  DOGS:"🐶 DOGS",
-  CATI:"🐾 CATI",
-  USDT:"💵 USDT"
- };
 
  container.innerHTML = "";
 
@@ -751,15 +514,26 @@ function renderTokenWallet(){
   item.className = "token-item";
 
   const left = document.createElement("div");
-
   const name = document.createElement("div");
-  name.className = "token-name";
-  name.textContent = names[token.asset] || token.asset;
+  name.className = "token-name token-title";
+
+  const logo = document.createElement("img");
+  logo.className = "token-logo";
+  logo.src = tokenLogos[token.asset] || "";
+  logo.alt = token.asset;
+  logo.onerror = function(){
+   this.style.display = "none";
+  };
+
+  const label = document.createElement("span");
+  label.textContent = tokenNames[token.asset] || token.asset;
+
+  name.appendChild(logo);
+  name.appendChild(label);
 
   const info = document.createElement("div");
   info.className = "token-info";
-  info.textContent =
-   "Minimum withdrawal: " + token.minimum_withdrawal;
+  info.textContent = "Minimum withdrawal: " + token.minimum_withdrawal;
 
   const status = document.createElement("div");
   status.className = "token-status";
@@ -791,34 +565,24 @@ function renderTokenWallet(){
 
   item.appendChild(left);
   item.appendChild(right);
-
   container.appendChild(item);
  });
 }
 
 async function loadWallet(){
  const container = document.getElementById("tokenWallet");
-
  if(!tg.initData){
-  container.innerHTML =
-   '<p class="muted">Open the game inside Telegram.</p>';
+  container.innerHTML = '<p class="muted">Open the game inside Telegram.</p>';
   return;
  }
-
- container.innerHTML =
-  '<p class="muted">Loading token balances...</p>';
-
+ container.innerHTML = '<p class="muted">Loading token balances...</p>';
  try{
   const data = await postAPI("/api/wallet");
-
   tokenWallet = data.wallet || [];
-
   renderTokenWallet();
   updateWithdrawInfo();
-
  }catch(error){
   console.error(error);
-
   container.innerHTML =
    '<p class="muted">Could not load wallet. Please refresh.</p>';
  }
@@ -827,21 +591,18 @@ async function loadWallet(){
 function updateWithdrawInfo(){
  const asset = document.getElementById("withdrawAsset").value;
  const minimum = tokenMinimums[asset];
-
- const token = tokenWallet.find(item=>item.asset === asset);
+ const token = tokenWallet.find(item=>item.asset===asset);
 
  let text = "Minimum withdrawal: " + minimum + " " + asset;
 
  if(token){
   text += "\nAvailable balance: " + token.available + " " + asset;
-
-  if(Number(token.available) < Number(minimum)){
+  if(Number(token.available)<Number(minimum)){
    text += "\nYou need more tokens to withdraw.";
   }else{
    text += "\nYou have reached the minimum withdrawal.";
   }
  }
-
  document.getElementById("withdrawInfo").innerText = text;
 }
 
@@ -856,32 +617,25 @@ async function submitWithdrawal(){
 
  const asset = document.getElementById("withdrawAsset").value;
  const amountText = document.getElementById("withdrawAmount").value.trim();
-
- const walletAddress =
-  document.getElementById("walletAddress").value.trim();
-
+ const walletAddress = document.getElementById("walletAddress").value.trim();
  const amount = Number(amountText);
  const minimum = Number(tokenMinimums[asset]);
 
- if(!amountText || !Number.isFinite(amount) || amount <= 0){
+ if(!amountText || !Number.isFinite(amount) || amount<=0){
   result.innerText = "Enter a valid withdrawal amount.";
   return;
  }
-
- if(amount < minimum){
-  result.innerText =
-   "Minimum withdrawal for " + asset + " is " + minimum + ".";
+ if(amount<minimum){
+  result.innerText = "Minimum withdrawal for " + asset + " is " + minimum + ".";
   return;
  }
-
  if(!walletAddress){
   result.innerText = "Enter your TON wallet address.";
   return;
  }
 
- const token = tokenWallet.find(item=>item.asset === asset);
-
- if(!token || amount > Number(token.available)){
+ const token = tokenWallet.find(item=>item.asset===asset);
+ if(!token || amount>Number(token.available)){
   result.innerText = "Not enough available " + asset + " balance.";
   return;
  }
@@ -892,24 +646,16 @@ async function submitWithdrawal(){
 
  try{
   const data = await postAPI("/api/token-withdrawals",{
-   asset:asset,
-   amount:amountText,
-   wallet_address:walletAddress
+   asset:asset,amount:amountText,wallet_address:walletAddress
   });
-
-  result.innerText =
-   "Request #" + data.request.id + " submitted successfully!";
-
+  result.innerText = "Request #" + data.request.id + " submitted successfully!";
   document.getElementById("withdrawAmount").value = "";
-
   await loadWallet();
   await loadWithdrawalHistory();
   await loadMe();
-
  }catch(error){
   result.innerText = error.message || "Withdrawal request failed.";
   console.error(error);
-
  }finally{
   button.disabled = false;
   button.innerText = "REQUEST WITHDRAWAL";
@@ -918,23 +664,18 @@ async function submitWithdrawal(){
 
 async function loadWithdrawalHistory(){
  const container = document.getElementById("withdrawalHistory");
-
  if(!tg.initData){
-  container.innerHTML =
-   '<p class="muted">Open the game inside Telegram.</p>';
+  container.innerHTML = '<p class="muted">Open the game inside Telegram.</p>';
   return;
  }
-
- container.innerHTML =
-  '<p class="muted">Loading history...</p>';
+ container.innerHTML = '<p class="muted">Loading history...</p>';
 
  try{
   const data = await postAPI("/api/token-withdrawals/list");
   const requests = data.requests || [];
 
-  if(requests.length === 0){
-   container.innerHTML =
-    '<p class="muted">No withdrawal requests yet.</p>';
+  if(requests.length===0){
+   container.innerHTML = '<p class="muted">No withdrawal requests yet.</p>';
    return;
   }
 
@@ -944,12 +685,10 @@ async function loadWithdrawalHistory(){
    const box = document.createElement("div");
    box.className = "history-item";
 
-   const statusClass =
-    "status-" + String(item.status).toLowerCase();
+   const statusClass = "status-" + String(item.status).toLowerCase();
 
    const title = document.createElement("div");
-   title.innerHTML = "<strong>#" + item.id + " " +
-    item.asset + "</strong>";
+   title.innerHTML = "<strong>#" + item.id + " " + item.asset + "</strong>";
 
    const amount = document.createElement("p");
    amount.textContent = "Amount: " + item.amount + " " + item.asset;
@@ -963,23 +702,18 @@ async function loadWithdrawalHistory(){
 
    const date = document.createElement("p");
    date.className = "muted";
-   date.textContent =
-    "Date: " + new Date(item.created_at).toLocaleString();
+   date.textContent = "Date: " + new Date(item.created_at).toLocaleString();
 
    box.appendChild(title);
    box.appendChild(amount);
    box.appendChild(status);
    box.appendChild(address);
    box.appendChild(date);
-
    container.appendChild(box);
   });
-
  }catch(error){
   console.error(error);
-
-  container.innerHTML =
-   '<p class="muted">Could not load withdrawal history.</p>';
+  container.innerHTML = '<p class="muted">Could not load withdrawal history.</p>';
  }
 }
 
@@ -993,13 +727,10 @@ async function watchAd(){
   status.innerText = "Open the game inside Telegram.";
   return;
  }
-
  if(!window.Adsgram){
-  status.innerText =
-   "AdsGram is not loaded. Please refresh the game.";
+  status.innerText = "AdsGram is not loaded. Please refresh the game.";
   return;
  }
-
  if(!AdController && !initializeAds()){
   status.innerText = "Could not initialize AdsGram.";
   return;
@@ -1012,24 +743,15 @@ async function watchAd(){
 
  try{
   const result = await AdController.show();
-
-  if(result && result.done === false){
+  if(result && result.done===false){
    throw new Error("Advertisement was not completed.");
   }
-
-  status.innerText =
-   "Ad completed! Reward verification is not active yet.";
-
+  status.innerText = "Ad completed! Reward verification is not active yet.";
   button.innerText = "WATCH AGAIN";
-
  }catch(error){
   console.error("AdsGram error:",error);
-
-  status.innerText =
-   "Ad was unavailable or not completed. Please try again.";
-
+  status.innerText = "Ad was unavailable or not completed. Please try again.";
   button.innerText = "WATCH AD";
-
  }finally{
   adPlaying = false;
   button.disabled = false;
@@ -1037,21 +759,18 @@ async function watchAd(){
 }
 
 /* SMOOTH WHEEL SPIN */
-
 async function spin(){
  if(spinning) return;
 
- if(points === null){
+ if(points===null){
   document.getElementById("result").innerText =
    "Please wait for your balance to load.";
   return;
  }
-
- if(points < 50){
+ if(points<50){
   document.getElementById("result").innerText = "Not enough points!";
   return;
  }
-
  if(!tg.initData){
   document.getElementById("result").innerText =
    "Open this game inside Telegram.";
@@ -1071,75 +790,52 @@ async function spin(){
   const data = await postAPI("/api/spin");
   const prize = data.prize;
 
-  if(!prize || !prize.id){
-   throw new Error("Invalid prize response");
-  }
+  if(!prize || !prize.id) throw new Error("Invalid prize response");
 
   const prizeIndex = prizeOrder.indexOf(prize.id);
-
-  if(prizeIndex < 0){
-   throw new Error("Unknown prize");
-  }
+  if(prizeIndex<0) throw new Error("Unknown prize");
 
   points = data.points;
   spins = data.spins;
   update();
 
-  const segmentAngle = 360 / 9;
-  const prizeCenter =
-   prizeIndex * segmentAngle + segmentAngle / 2;
+  const segmentAngle = 360/9;
+  const prizeCenter = prizeIndex*segmentAngle + segmentAngle/2;
+  const targetAngle = (360-prizeCenter)%360;
 
-  const targetAngle = (360 - prizeCenter) % 360;
+  const currentAngle = ((wheelRotation%360)+360)%360;
+  const extraAngle = (targetAngle-currentAngle+360)%360;
 
-  const currentAngle =
-   ((wheelRotation % 360) + 360) % 360;
-
-  const extraAngle =
-   (targetAngle - currentAngle + 360) % 360;
-
-  wheelRotation += (5 * 360) + extraAngle;
+  wheelRotation += (5*360)+extraAngle;
 
   wheel.style.transition =
    "transform 5.5s cubic-bezier(.12,.75,.08,1)";
-
-  wheel.style.transform =
-   "rotate(" + wheelRotation + "deg)";
+  wheel.style.transform = "rotate(" + wheelRotation + "deg)";
 
   setTimeout(async ()=>{
-   if(prize.type === "coin"){
-    result.innerText =
-     "You won " + prize.amount + " Coins! 🎉";
-
-   }else if(prize.type === "token"){
+   if(prize.type==="coin"){
+    result.innerText = "You won " + prize.amount + " Coins! 🎉";
+   }else if(prize.type==="token"){
     result.innerText =
      "You won " + prize.amount + " " + prize.name + "! 💎";
-
     await loadWallet();
-
    }else{
-    result.innerText =
-     "No prize this time! Try again. 🍀";
+    result.innerText = "No prize this time! Try again. 🍀";
    }
 
    if(data.referral_reward){
-    result.innerText +=
-     " Referral bonus: +50 Coins! 🎁";
-
+    result.innerText += " Referral bonus: +50 Coins! 🎁";
     await loadMe();
    }
 
    spinning = false;
    button.disabled = false;
-
   },5700);
 
  }catch(error){
-  result.innerText =
-   error.message || "Connection error. Try again.";
-
+  result.innerText = error.message || "Connection error. Try again.";
   spinning = false;
   button.disabled = false;
-
   await loadMe();
  }
 }
@@ -1156,12 +852,10 @@ function shareInvite(){
  }
 
  const shareUrl =
-  "https://t.me/share/url?url="+
-  encodeURIComponent(myReferralLink)+
+  "https://t.me/share/url?url="+encodeURIComponent(myReferralLink)+
   "&text="+encodeURIComponent(
    "Join Lucky Rewards! Spin the wheel and earn rewards! 🎁"
   );
-
  tg.openTelegramLink(shareUrl);
 }
 
@@ -1191,7 +885,6 @@ function copyInvite(){
 update();
 initializeAds();
 loadMe();
-
 </script>
 
 </body>
