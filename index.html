@@ -11,159 +11,62 @@
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#10111b;color:white;
- font-family:Arial,sans-serif;padding-bottom:100px;
-}
-header{
- padding:22px 16px;display:flex;
- justify-content:space-between;align-items:center;
-}
+body{margin:0;background:#10111b;color:white;font-family:Arial,sans-serif;padding-bottom:100px}
+header{padding:22px 16px;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:21px;font-weight:bold;color:#f5ae32}
-.balance{
- background:#202231;padding:11px 15px;
- border-radius:15px;color:#ffc44c;
-}
+.balance{background:#202231;padding:11px 15px;border-radius:15px;color:#ffc44c}
 .page{display:none;padding:15px}
 .page.active{display:block}
-.card{
- background:#1b1d2b;border-radius:22px;
- padding:20px;margin-bottom:18px;text-align:center;
-}
+.card{background:#1b1d2b;border-radius:22px;padding:20px;margin-bottom:18px;text-align:center}
 h2{color:#ffbd45}
 .muted{color:#9295a8;font-size:14px}
 .big{font-size:30px;font-weight:bold;margin:15px}
-button{
- border:0;border-radius:14px;padding:15px 25px;
- font-weight:bold;background:#f5ae32;color:#171717;
- font-size:15px;cursor:pointer;
-}
+button{border:0;border-radius:14px;padding:15px 25px;font-weight:bold;background:#f5ae32;color:#171717;font-size:15px;cursor:pointer}
 button:disabled{opacity:.5}
-.secondary{
- background:#292d40;color:#ffc44c;
- margin-top:10px;width:100%;
-}
-.ref-link{
- background:#11131e;border:1px solid #34364a;
- border-radius:12px;padding:12px;font-size:12px;
- overflow-wrap:anywhere;margin:15px 0;color:#ffc44c;
-}
+.secondary{background:#292d40;color:#ffc44c;margin-top:10px;width:100%}
+.ref-link{background:#11131e;border:1px solid #34364a;border-radius:12px;padding:12px;font-size:12px;overflow-wrap:anywhere;margin:15px 0;color:#ffc44c}
 .stats{display:flex;gap:10px;margin:15px 0}
-.stat{
- flex:1;background:#242638;border-radius:14px;padding:15px 5px;
-}
+.stat{flex:1;background:#242638;border-radius:14px;padding:15px 5px}
 .stat strong{display:block;font-size:24px;color:#ffc44c}
 .stat span{font-size:12px;color:#9295a8}
 
 /* NEON WHEEL */
-.wheel-wrap{
- position:relative;width:310px;height:310px;
- max-width:100%;margin:30px auto;
- filter:drop-shadow(0 0 16px #00f5ff55);
-}
+.wheel-wrap{position:relative;width:310px;height:310px;max-width:100%;margin:30px auto;filter:drop-shadow(0 0 16px #00f5ff55)}
 .wheel{
- width:100%;height:100%;border-radius:50%;
- border:9px solid #25283e;
+ width:100%;height:100%;border-radius:50%;border:9px solid #25283e;
  background:conic-gradient(
- #ffbd38 0deg 40deg,
- #101a35 40deg 80deg,
- #00e5ff 80deg 120deg,
- #25113c 120deg 160deg,
- #ff2f92 160deg 200deg,
- #152b35 200deg 240deg,
- #a855f7 240deg 280deg,
- #102c29 280deg 320deg,
- #39ed9b 320deg 360deg
+ #ffbd38 0deg 40deg,#101a35 40deg 80deg,#00e5ff 80deg 120deg,
+ #25113c 120deg 160deg,#ff2f92 160deg 200deg,#152b35 200deg 240deg,
+ #a855f7 240deg 280deg,#102c29 280deg 320deg,#39ed9b 320deg 360deg
  );
  position:relative;overflow:hidden;
  transition:transform 5.5s cubic-bezier(.12,.75,.08,1);
- box-shadow:0 0 12px #00e5ff,0 0 28px #a855f788,
- 0 0 55px #ff2f9255,inset 0 0 22px #000000aa;
+ box-shadow:0 0 12px #00e5ff,0 0 28px #a855f788,0 0 55px #ff2f9255,inset 0 0 22px #000000aa;
 }
-.wheel::before{
- content:"";position:absolute;inset:5px;border-radius:50%;
- border:2px solid #ffffff55;
- box-shadow:inset 0 0 18px #ffffff22;
- pointer-events:none;z-index:1;
-}
-.wheel::after{
- content:"";position:absolute;inset:15px;border-radius:50%;
- border:1px dashed #ffffff55;pointer-events:none;z-index:1;
-}
-.wheel-label{
- position:absolute;width:75px;text-align:center;
- font-size:11px;font-weight:bold;line-height:1.3;
- color:#fff;left:50%;top:50%;transform-origin:center;
- text-shadow:0 0 5px #fff,0 0 10px #00e5ff;z-index:2;
-}
-.wheel-logo{
- display:block;width:27px;height:27px;
- object-fit:contain;margin:0 auto 4px;
- border-radius:50%;
- filter:drop-shadow(0 0 5px #ffffff99);
-}
-.wheel-center{
- position:absolute;width:78px;height:78px;
- left:50%;top:50%;transform:translate(-50%,-50%);
- border-radius:50%;
- background:radial-gradient(circle at 35% 30%,#424969,#101321 70%);
- border:4px solid #00e5ff;display:flex;
- align-items:center;justify-content:center;
- font-size:32px;z-index:3;
- box-shadow:0 0 10px #00e5ff,0 0 22px #a855f7,inset 0 0 12px #000;
-}
-.pointer{
- position:absolute;z-index:5;top:-7px;left:50%;
- transform:translateX(-50%);width:0;height:0;
- border-left:15px solid transparent;
- border-right:15px solid transparent;
- border-top:29px solid #00f5ff;
- filter:drop-shadow(0 0 5px #00e5ff) drop-shadow(0 0 10px #00e5ff);
-}
+.wheel::before{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #ffffff55;box-shadow:inset 0 0 18px #ffffff22;pointer-events:none;z-index:1}
+.wheel::after{content:"";position:absolute;inset:15px;border-radius:50%;border:1px dashed #ffffff55;pointer-events:none;z-index:1}
+.wheel-label{position:absolute;width:75px;text-align:center;font-size:11px;font-weight:bold;line-height:1.3;color:#fff;left:50%;top:50%;transform-origin:center;text-shadow:0 0 5px #fff,0 0 10px #00e5ff;z-index:2}
+.wheel-logo{display:block;width:27px;height:27px;object-fit:contain;margin:0 auto 4px;border-radius:50%;filter:drop-shadow(0 0 5px #ffffff99)}
+.wheel-center{position:absolute;width:78px;height:78px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#424969,#101321 70%);border:4px solid #00e5ff;display:flex;align-items:center;justify-content:center;font-size:32px;z-index:3;box-shadow:0 0 10px #00e5ff,0 0 22px #a855f7,inset 0 0 12px #000}
+.pointer{position:absolute;z-index:5;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:29px solid #00f5ff;filter:drop-shadow(0 0 5px #00e5ff) drop-shadow(0 0 10px #00e5ff)}
 
 /* WALLET */
-.token-list{
- display:flex;flex-direction:column;gap:10px;
- margin-top:15px;text-align:left;
-}
-.token-item{
- background:#242638;border:1px solid #34364a;
- border-radius:14px;padding:14px;
- display:flex;justify-content:space-between;
- align-items:center;gap:10px;
-}
+.token-list{display:flex;flex-direction:column;gap:10px;margin-top:15px;text-align:left}
+.token-item{background:#242638;border:1px solid #34364a;border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .token-name{font-weight:bold;color:#ffc44c}
 .token-title{display:flex;align-items:center;gap:8px}
-.token-logo{
- width:38px;height:38px;object-fit:contain;
- border-radius:50%;background:#fff;flex-shrink:0;
-}
+.token-logo{width:38px;height:38px;object-fit:contain;border-radius:50%;background:#fff;flex-shrink:0}
 .token-balance{font-size:17px;font-weight:bold}
 .token-info{font-size:12px;color:#9295a8;margin-top:5px}
 .token-status{font-size:11px;color:#9da1b5;margin-top:5px}
-
-.field{
- width:100%;padding:14px;margin:8px 0;
- border:1px solid #383b50;border-radius:12px;
- background:#11131e;color:white;font-size:15px;outline:none;
-}
+.field{width:100%;padding:14px;margin:8px 0;border:1px solid #383b50;border-radius:12px;background:#11131e;color:white;font-size:15px;outline:none}
 .field:focus{border-color:#f5ae32}
-.field-label{
- display:block;text-align:left;color:#b9bbca;
- font-size:13px;margin-top:14px;
-}
+.field-label{display:block;text-align:left;color:#b9bbca;font-size:13px;margin-top:14px}
 .withdraw-card{text-align:left}
 .withdraw-card h2{text-align:center}
 .withdraw-card button{width:100%;margin-top:12px}
-.notice{
- background:#292638;border:1px solid #55462d;
- padding:12px;border-radius:12px;color:#e7c68e;
- font-size:12px;line-height:1.6;margin:12px 0;
-}
-.history-item{
- background:#242638;border-radius:12px;padding:13px;
- margin-top:10px;text-align:left;font-size:13px;overflow-wrap:anywhere;
-}
+.notice{background:#292638;border:1px solid #55462d;padding:12px;border-radius:12px;color:#e7c68e;font-size:12px;line-height:1.6;margin:12px 0}
+.history-item{background:#242638;border-radius:12px;padding:13px;margin-top:10px;text-align:left;font-size:13px;overflow-wrap:anywhere}
 .history-item strong{color:#ffc44c}
 .status-pending{color:#ffc44c}
 .status-paid{color:#5ce0a2}
@@ -171,20 +74,10 @@ button:disabled{opacity:.5}
 .status-approved{color:#8ac8ff}
 
 /* NAVIGATION */
-nav{
- position:fixed;bottom:0;left:0;right:0;
- background:#191a28;display:flex;justify-content:space-around;
- padding:14px 4px 22px;border-top:1px solid #303143;z-index:10;
-}
-nav button{
- background:transparent;color:#9295a8;
- padding:8px 3px;font-size:12px;
-}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191a28;display:flex;justify-content:space-around;padding:14px 4px 22px;border-top:1px solid #303143;z-index:10}
+nav button{background:transparent;color:#9295a8;padding:8px 3px;font-size:12px}
 nav button.active{color:#ffc04a}
-nav .spin-nav{
- background:#f5ae32;color:#171717;border-radius:50%;
- width:58px;height:58px;margin-top:-30px;font-size:24px;
-}
+nav .spin-nav{background:#f5ae32;color:#171717;border-radius:50%;width:58px;height:58px;margin-top:-30px;font-size:24px}
 </style>
 </head>
 
@@ -224,7 +117,7 @@ nav .spin-nav{
     </div>
 
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(60deg) translateY(-105px) rotate(-60deg)">
-     <img class="wheel-logo" src="https://ton.org/assets/media/gram-logo.png" alt="GRAM" onerror="this.outerHTML='💎'">
+     <img class="wheel-logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%2330A1F5'/%3E%3Cpath fill='white' d='M18 48 32 29h36l14 19-32 26z'/%3E%3Cpath fill='%2330A1F5' d='m50 37 4 9 9 4-9 4-4 9-4-9-9-4 9-4z'/%3E%3C/svg%3E" alt="GRAM">
      GRAM<br>0.01
     </div>
 
@@ -386,6 +279,9 @@ let myReferralLink = "";
 let tokenWallet = [];
 let wheelRotation = 0;
 
+/* GRAM LOGO - INLINE SVG */
+const GRAM_LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%2330A1F5'/%3E%3Cpath fill='white' d='M18 48 32 29h36l14 19-32 26z'/%3E%3Cpath fill='%2330A1F5' d='m50 37 4 9 9 4-9 4-4 9-4-9-9-4 9-4z'/%3E%3C/svg%3E";
+
 const prizeOrder = [
  "coins_30","gram","coins_50","not","dogs",
  "coins_100","cati","usdt","empty"
@@ -397,7 +293,7 @@ const tokenMinimums = {
 
 /* TOKEN LOGOS */
 const tokenLogos = {
- GRAM:"https://ton.org/assets/media/gram-logo.png",
+ GRAM:GRAM_LOGO,
  NOT:"https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/notcoin/large.png",
  DOGS:"https://cryptologos.cc/logos/dogs-dogs-logo.svg?v=040",
  CATI:"https://cdn.jsdelivr.net/gh/simplr-sh/coin-logos/images/catizen/large.png",
