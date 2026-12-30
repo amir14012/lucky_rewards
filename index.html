@@ -39,6 +39,25 @@ button{
  font-size:15px;cursor:pointer;
 }
 button:disabled{opacity:.5}
+.secondary{
+ background:#292d40;color:#ffc44c;
+ margin-top:10px;width:100%;
+}
+.ref-link{
+ background:#11131e;border:1px solid #34364a;
+ border-radius:12px;padding:12px;
+ font-size:12px;overflow-wrap:anywhere;
+ margin:15px 0;color:#ffc44c;
+}
+.stats{
+ display:flex;gap:10px;margin:15px 0;
+}
+.stat{
+ flex:1;background:#242638;border-radius:14px;
+ padding:15px 5px;
+}
+.stat strong{display:block;font-size:24px;color:#ffc44c}
+.stat span{font-size:12px;color:#9295a8}
 
 .wheel-wrap{
  position:relative;width:290px;height:290px;
@@ -143,35 +162,27 @@ nav .spin-nav{
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(20deg) translateY(-105px) rotate(-20deg)">
      <span>🪙</span>30 Coins
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(60deg) translateY(-105px) rotate(-60deg)">
      <span>💎</span>GRAM<br>0.01
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(100deg) translateY(-105px) rotate(-100deg)">
      <span>🪙</span>50 Coins
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(140deg) translateY(-105px) rotate(-140deg)">
      <span>🔷</span>NOT<br>20
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(180deg) translateY(-105px) rotate(-180deg)">
      <span>🐶</span>DOGS<br>200
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(220deg) translateY(-105px) rotate(-220deg)">
      <span>🪙</span>100 Coins
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(260deg) translateY(-105px) rotate(-260deg)">
      <span>🐾</span>CATI<br>0.1
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(300deg) translateY(-105px) rotate(-300deg)">
      <span>💵</span>USDT<br>0.001
     </div>
-
     <div class="wheel-label" style="transform:translate(-50%,-50%) rotate(340deg) translateY(-105px) rotate(-340deg)">
      <span>❌</span>EMPTY
     </div>
@@ -203,10 +214,33 @@ nav .spin-nav{
 <section class="page" id="invite">
  <div class="card">
   <h2>👥 Invite Friends</h2>
-  <p class="muted">Invite friends and grow your rewards!</p>
-  <div class="big">0</div>
-  <p class="muted">Your Referrals</p>
-  <button onclick="invite()">INVITE FRIENDS</button>
+  <p class="muted">Invite friends and earn rewards together!</p>
+
+  <div class="stats">
+   <div class="stat">
+    <strong id="completedReferrals">0</strong>
+    <span>Successful</span>
+   </div>
+   <div class="stat">
+    <strong id="pendingReferrals">0</strong>
+    <span>Pending</span>
+   </div>
+  </div>
+
+  <div class="ref-link" id="referralLink">
+   Your referral link is loading...
+  </div>
+
+  <button onclick="shareInvite()">INVITE FRIENDS 👥</button>
+  <button class="secondary" onclick="copyInvite()">COPY INVITE LINK</button>
+
+  <div style="margin-top:22px">
+   <h2>🎁 Referral Rewards</h2>
+   <p class="muted">You get 100 coins for every friend who completes their first spin.</p>
+   <p class="muted">Your invited friend gets 50 bonus coins after their first successful spin.</p>
+  </div>
+
+  <p id="inviteStatus" class="muted">Loading referral information...</p>
  </div>
 </section>
 
@@ -249,6 +283,7 @@ let spins = 0;
 let spinning = false;
 let adPlaying = false;
 let AdController = null;
+let myReferralLink = "";
 
 const prizeOrder = [
  "coins_30","gram","coins_50","not","dogs",
@@ -263,6 +298,26 @@ function update(){
  document.getElementById("walletPoints").innerText = display;
 }
 
+function updateReferral(data){
+ const completed = Number(data.completed_referrals || 0);
+ const pending = Number(data.pending_referrals || 0);
+
+ document.getElementById("completedReferrals").innerText = completed;
+ document.getElementById("pendingReferrals").innerText = pending;
+
+ if(data.referral_link){
+  myReferralLink = data.referral_link;
+  document.getElementById("referralLink").innerText = myReferralLink;
+  document.getElementById("inviteStatus").innerText =
+   "Share your link with friends to earn rewards!";
+ }else{
+  document.getElementById("referralLink").innerText =
+   "Referral link is not available.";
+  document.getElementById("inviteStatus").innerText =
+   "Could not load your referral link.";
+ }
+}
+
 function initializeAds(){
  try{
   if(!window.Adsgram){
@@ -275,7 +330,6 @@ function initializeAds(){
   });
 
   return true;
-
  }catch(error){
   console.error("AdsGram initialization error:",error);
   return false;
@@ -308,11 +362,15 @@ async function loadMe(){
   spins = data.spins;
 
   update();
+  updateReferral(data);
+
   document.getElementById("result").innerText = "Good luck!";
 
  }catch(error){
   document.getElementById("result").innerText =
    "Connection error. Please try again.";
+  document.getElementById("inviteStatus").innerText =
+   "Could not connect to the server.";
   console.error(error);
  }
 }
@@ -408,7 +466,6 @@ async function spin(){
 
  const button = document.getElementById("spinButton");
  button.disabled = true;
-
  document.getElementById("result").innerText = "Spinning...";
 
  try{
@@ -426,7 +483,6 @@ async function spin(){
     spins = data.spins;
     update();
    }
-
    throw new Error(data.error || "Spin failed");
   }
 
@@ -448,7 +504,6 @@ async function spin(){
 
   const wheel = document.getElementById("wheel");
   const segmentAngle = 360/9;
-
   const targetAngle =
    360-(prizeIndex*segmentAngle+segmentAngle/2);
 
@@ -462,14 +517,19 @@ async function spin(){
    if(prize.type === "coin"){
     document.getElementById("result").innerText =
      "You won "+prize.amount+" Coins! 🎉";
-
    }else if(prize.type === "token"){
     document.getElementById("result").innerText =
      "You won "+prize.amount+" "+prize.name+"!";
-
    }else{
     document.getElementById("result").innerText =
      "No prize this time! Try again. 🍀";
+   }
+
+   if(data.referral_reward){
+    document.getElementById("result").innerText +=
+     " Referral bonus: +50 Coins! 🎁";
+
+    loadMe();
    }
 
    spinning = false;
@@ -490,17 +550,43 @@ function dailyBonus(){
  alert("Daily bonus feature coming soon!");
 }
 
-function invite(){
- const link = "https://t.me/LuckySpinHubBot";
+function shareInvite(){
+ if(!myReferralLink){
+  document.getElementById("inviteStatus").innerText =
+   "Referral link is not ready yet. Please wait.";
+  return;
+ }
 
- if(tg.initDataUnsafe && tg.initDataUnsafe.user){
-  tg.openTelegramLink(
-   "https://t.me/share/url?url="+
-   encodeURIComponent(link)+
-   "&text="+encodeURIComponent("Join Lucky Rewards!")
+ const shareUrl =
+  "https://t.me/share/url?url="+
+  encodeURIComponent(myReferralLink)+
+  "&text="+encodeURIComponent(
+   "Join Lucky Rewards! Spin the wheel and earn rewards! 🎁"
   );
+
+ tg.openTelegramLink(shareUrl);
+}
+
+function copyInvite(){
+ if(!myReferralLink){
+  document.getElementById("inviteStatus").innerText =
+   "Referral link is not ready yet.";
+  return;
+ }
+
+ if(navigator.clipboard && navigator.clipboard.writeText){
+  navigator.clipboard.writeText(myReferralLink)
+   .then(()=>{
+    document.getElementById("inviteStatus").innerText =
+     "Referral link copied! ✅";
+   })
+   .catch(()=>{
+    document.getElementById("inviteStatus").innerText =
+     "Could not copy. Please share using the button above.";
+   });
  }else{
-  alert("Telegram referral setup coming soon!");
+  document.getElementById("inviteStatus").innerText =
+   "Please use the Invite Friends button.";
  }
 }
 
