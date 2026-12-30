@@ -24,6 +24,10 @@ SPIN_COST = 50
 INVITER_REWARD = 100
 INVITEE_REWARD = 50
 
+# Withdrawal settings
+WITHDRAWAL_ASSET = "GRAM"
+WITHDRAWAL_NETWORK = "TON"
+
 PRIZES = [
     {
         "id": "coins_30", "type": "coin",
@@ -162,6 +166,29 @@ def get_inviter_id(start_param):
         return None
 
 
+def valid_ton_address(address):
+    if not isinstance(address, str):
+        return False
+
+    address = address.strip()
+
+    # Friendly TON address
+    if re.fullmatch(
+        r"(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}",
+        address
+    ):
+        return True
+
+    # Raw TON address
+    if re.fullmatch(
+        r"(0|-1):[0-9a-fA-F]{64}",
+        address
+    ):
+        return True
+
+    return False
+
+
 def init_database():
     with get_connection() as conn:
 
@@ -204,6 +231,47 @@ def init_database():
             CREATE INDEX IF NOT EXISTS
             referrals_inviter_idx
             ON referrals (inviter_id)
+        """)
+
+        # New withdrawal table.
+        # Existing tables and user balances remain untouched.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS withdrawal_requests (
+                id BIGSERIAL PRIMARY KEY,
+                telegram_id BIGINT NOT NULL,
+                amount_points INTEGER NOT NULL,
+                asset TEXT NOT NULL DEFAULT 'GRAM',
+                network TEXT NOT NULL DEFAULT 'TON',
+                wallet_address TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                updated_at TIMESTAMPTZ DEFAULT NOW(),
+                CHECK (amount_points > 0),
+                CHECK (asset = 'GRAM'),
+                CHECK (network = 'TON'),
+                CHECK (
+                    status IN (
+                        'pending',
+                        'approved',
+                        'rejected',
+                        'paid'
+                    )
+                )
+            )
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS
+            withdrawal_user_idx
+            ON withdrawal_requests (telegram_id, created_at DESC)
+        """)
+
+        # One pending request per user.
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            one_pending_withdrawal_per_user
+            ON withdrawal_requests (telegram_id)
+            WHERE status = 'pending'
         """)
 
 
@@ -314,6 +382,13 @@ def me():
               AND status = 'pending'
         """, (user["id"],)).fetchone()[0]
 
+        reserved_points = conn.execute("""
+            SELECT COALESCE(SUM(amount_points), 0)
+            FROM withdrawal_requests
+            WHERE telegram_id = %s
+              AND status = 'pending'
+        """, (user["id"],)).fetchone()[0]
+
     invite_code = f"ref_{user['id']}"
 
     invite_link = (
@@ -324,13 +399,11 @@ def me():
     return jsonify({
         "points": row[0],
         "spins": row[1],
+        "available_points": max(0, row[0] - reserved_points),
+        "reserved_withdrawal_points": reserved_points,
 
-        # شمارنده دعوت موفق
         "completed_referrals": referral_count,
-
-        # نام قدیمی برای سازگاری
         "referrals": referral_count,
-
         "pending_referrals": pending_count,
 
         "referral_code": invite_code,
@@ -365,10 +438,20 @@ def spin():
 
         points, spins = row
 
-        if points < SPIN_COST:
+        reserved_points = conn.execute("""
+            SELECT COALESCE(SUM(amount_points), 0)
+            FROM withdrawal_requests
+            WHERE telegram_id = %s
+              AND status = 'pending'
+        """, (user["id"],)).fetchone()[0]
+
+        available_points = points - reserved_points
+
+        if available_points < SPIN_COST:
             return jsonify({
-                "error": "Not enough points",
+                "error": "Not enough available points",
                 "points": points,
+                "available_points": max(0, available_points),
                 "spins": spins
             }), 400
 
@@ -448,6 +531,164 @@ def spin():
         },
         "points": new_points,
         "spins": new_spins
+    })
+
+
+@app.route("/api/withdrawals", methods=["POST", "OPTIONS"])
+def withdrawals():
+    if request.method == "OPTIONS":
+        return "", 204
+
+    user = authenticated_user()
+
+    if not user:
+        return jsonify({"error": "Invalid Telegram session"}), 401
+
+    data = request.get_json(silent=True) or {}
+
+    amount = data.get("amount_points")
+    wallet_address = data.get("wallet_address", "")
+
+    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+        return jsonify({
+            "error": "Enter a valid points amount."
+        }), 400
+
+    if not isinstance(wallet_address, str):
+        return jsonify({
+            "error": "Invalid wallet address."
+        }), 400
+
+    wallet_address = wallet_address.strip()
+
+    if not valid_ton_address(wallet_address):
+        return jsonify({
+            "error": "Invalid TON network wallet address."
+        }), 400
+
+    with get_connection() as conn:
+
+        row = conn.execute("""
+            SELECT points
+            FROM users
+            WHERE telegram_id = %s
+            FOR UPDATE
+        """, (user["id"],)).fetchone()
+
+        if not row:
+            return jsonify({
+                "error": "User account not found."
+            }), 404
+
+        points = row[0]
+
+        reserved = conn.execute("""
+            SELECT COALESCE(SUM(amount_points), 0)
+            FROM withdrawal_requests
+            WHERE telegram_id = %s
+              AND status = 'pending'
+        """, (user["id"],)).fetchone()[0]
+
+        available = points - reserved
+
+        if amount > available:
+            return jsonify({
+                "error": "Not enough available points.",
+                "points": points,
+                "available_points": max(0, available)
+            }), 400
+
+        existing = conn.execute("""
+            SELECT id
+            FROM withdrawal_requests
+            WHERE telegram_id = %s
+              AND status = 'pending'
+            LIMIT 1
+        """, (user["id"],)).fetchone()
+
+        if existing:
+            return jsonify({
+                "error": "You already have a pending withdrawal request."
+            }), 409
+
+        created = conn.execute("""
+            INSERT INTO withdrawal_requests (
+                telegram_id,
+                amount_points,
+                asset,
+                network,
+                wallet_address,
+                status
+            )
+            VALUES (%s, %s, %s, %s, %s, 'pending')
+            RETURNING id, created_at
+        """, (
+            user["id"],
+            amount,
+            WITHDRAWAL_ASSET,
+            WITHDRAWAL_NETWORK,
+            wallet_address
+        )).fetchone()
+
+        request_id, created_at = created
+
+    return jsonify({
+        "success": True,
+        "message": "Withdrawal request submitted.",
+        "request": {
+            "id": request_id,
+            "amount_points": amount,
+            "asset": WITHDRAWAL_ASSET,
+            "network": WITHDRAWAL_NETWORK,
+            "wallet_address": wallet_address,
+            "status": "pending",
+            "created_at": created_at.isoformat()
+        }
+    }), 201
+
+
+@app.route("/api/withdrawals/list", methods=["POST", "OPTIONS"])
+def withdrawal_list():
+    if request.method == "OPTIONS":
+        return "", 204
+
+    user = authenticated_user()
+
+    if not user:
+        return jsonify({"error": "Invalid Telegram session"}), 401
+
+    with get_connection() as conn:
+        rows = conn.execute("""
+            SELECT
+                id,
+                amount_points,
+                asset,
+                network,
+                wallet_address,
+                status,
+                created_at
+            FROM withdrawal_requests
+            WHERE telegram_id = %s
+            ORDER BY created_at DESC
+            LIMIT 20
+        """, (user["id"],)).fetchall()
+
+    requests_list = []
+
+    for row in rows:
+        requests_list.append({
+            "id": row[0],
+            "amount_points": row[1],
+            "asset": row[2],
+            "network": row[3],
+            "wallet_address": row[4],
+            "status": row[5],
+            "created_at": row[6].isoformat()
+        })
+
+    return jsonify({
+        "success": True,
+        "requests": requests_list
     })
 
 
