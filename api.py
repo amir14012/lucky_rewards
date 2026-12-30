@@ -27,7 +27,6 @@ INVITEE_REWARD = 50
 
 WITHDRAWAL_NETWORK = "TON"
 
-# Minimum withdrawal amount for each token
 TOKEN_MINIMUMS = {
     "GRAM": Decimal("3"),
     "NOT": Decimal("10000"),
@@ -36,13 +35,14 @@ TOKEN_MINIMUMS = {
     "USDT": Decimal("3"),
 }
 
+# Prize probabilities: total weight = 100
 PRIZES = [
     {
         "id": "coins_30",
         "type": "coin",
         "name": "30 Coins",
         "amount": 30,
-        "weight": 30,
+        "weight": 15,
         "enabled": True
     },
     {
@@ -58,7 +58,7 @@ PRIZES = [
         "type": "coin",
         "name": "100 Coins",
         "amount": 100,
-        "weight": 2,
+        "weight": 10,
         "enabled": True
     },
     {
@@ -67,8 +67,8 @@ PRIZES = [
         "name": "GRAM",
         "asset": "GRAM",
         "amount": "0.01",
-        "weight": 0,
-        "enabled": False
+        "weight": 10,
+        "enabled": True
     },
     {
         "id": "not",
@@ -76,8 +76,8 @@ PRIZES = [
         "name": "NOT",
         "asset": "NOT",
         "amount": "20",
-        "weight": 0,
-        "enabled": False
+        "weight": 10,
+        "enabled": True
     },
     {
         "id": "dogs",
@@ -85,8 +85,8 @@ PRIZES = [
         "name": "DOGS",
         "asset": "DOGS",
         "amount": "200",
-        "weight": 0,
-        "enabled": False
+        "weight": 10,
+        "enabled": True
     },
     {
         "id": "cati",
@@ -94,8 +94,8 @@ PRIZES = [
         "name": "CATI",
         "asset": "CATI",
         "amount": "0.1",
-        "weight": 0,
-        "enabled": False
+        "weight": 10,
+        "enabled": True
     },
     {
         "id": "usdt",
@@ -103,15 +103,15 @@ PRIZES = [
         "name": "USDT",
         "asset": "USDT",
         "amount": "0.001",
-        "weight": 0,
-        "enabled": False
+        "weight": 10,
+        "enabled": True
     },
     {
         "id": "empty",
         "type": "none",
         "name": "No Prize",
         "amount": 0,
-        "weight": 58,
+        "weight": 15,
         "enabled": True
     }
 ]
@@ -288,8 +288,6 @@ def init_database():
             ON referrals (inviter_id)
         """)
 
-        # Keep the previous points-withdrawal table.
-        # Existing records are not deleted.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS withdrawal_requests (
                 id BIGSERIAL PRIMARY KEY,
@@ -328,7 +326,6 @@ def init_database():
             WHERE status = 'pending'
         """)
 
-        # Separate token balances for each user and each asset.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS token_wallets (
                 telegram_id BIGINT NOT NULL,
@@ -343,7 +340,6 @@ def init_database():
             )
         """)
 
-        # New token withdrawal requests.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS token_withdrawal_requests (
                 id BIGSERIAL PRIMARY KEY,
@@ -380,7 +376,6 @@ def init_database():
             )
         """)
 
-        # One pending withdrawal per user per asset.
         conn.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS
             one_pending_token_withdrawal
@@ -413,8 +408,10 @@ def choose_prize():
 
     total_weight = sum(prize["weight"] for prize in active)
 
-    if total_weight <= 0:
-        raise RuntimeError("No active prizes configured")
+    if total_weight != 100:
+        raise RuntimeError(
+            f"Prize weights must total 100, currently {total_weight}"
+        )
 
     number = secrets.randbelow(total_weight)
 
@@ -557,14 +554,11 @@ def me():
         "spins": row[1],
         "available_points": max(0, row[0] - reserved_points),
         "reserved_withdrawal_points": reserved_points,
-
         "completed_referrals": referral_count,
         "referrals": referral_count,
         "pending_referrals": pending_count,
-
         "referral_code": invite_code,
         "referral_link": invite_link,
-
         "token_wallet": token_wallet
     })
 
@@ -649,7 +643,6 @@ def spin():
             WHERE telegram_id = %s
         """, (new_points, new_spins, user["id"]))
 
-        # Add token prizes to the separate token wallet.
         if prize["type"] == "token":
             asset = prize["asset"]
             token_amount = Decimal(str(prize["amount"]))
@@ -745,14 +738,10 @@ def token_withdrawals():
     wallet_address = data.get("wallet_address", "")
 
     if asset not in TOKEN_MINIMUMS:
-        return jsonify({
-            "error": "Unsupported token."
-        }), 400
+        return jsonify({"error": "Unsupported token."}), 400
 
     if amount is None:
-        return jsonify({
-            "error": "Enter a valid token amount."
-        }), 400
+        return jsonify({"error": "Enter a valid token amount."}), 400
 
     minimum = TOKEN_MINIMUMS[asset]
 
@@ -764,9 +753,7 @@ def token_withdrawals():
         }), 400
 
     if not isinstance(wallet_address, str):
-        return jsonify({
-            "error": "Invalid wallet address."
-        }), 400
+        return jsonify({"error": "Invalid wallet address."}), 400
 
     wallet_address = wallet_address.strip()
 
@@ -777,7 +764,6 @@ def token_withdrawals():
 
     with get_connection() as conn:
 
-        # Lock the user row to prevent concurrent balance spending.
         row = conn.execute("""
             SELECT telegram_id
             FROM users
@@ -786,9 +772,7 @@ def token_withdrawals():
         """, (user["id"],)).fetchone()
 
         if not row:
-            return jsonify({
-                "error": "User account not found."
-            }), 404
+            return jsonify({"error": "User account not found."}), 404
 
         balance_row = conn.execute("""
             SELECT balance
@@ -916,9 +900,6 @@ def token_withdrawal_list():
         "requests": requests_list
     })
 
-
-# Previous points-withdrawal endpoints are kept for compatibility.
-# The new frontend should use /api/token-withdrawals instead.
 
 @app.route("/api/withdrawals", methods=["POST", "OPTIONS"])
 def withdrawals():
