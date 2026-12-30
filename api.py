@@ -255,8 +255,6 @@ def register_new_user(conn, user, start_param):
         RETURNING telegram_id
     """, (user_id, user.get("username", ""))).fetchone()
 
-    # فقط کاربرانی که واقعاً برای اولین بار ثبت می‌شوند
-    # می‌توانند دعوت‌کننده داشته باشند.
     if not inserted:
         return
 
@@ -326,8 +324,15 @@ def me():
     return jsonify({
         "points": row[0],
         "spins": row[1],
+
+        # شمارنده دعوت موفق
+        "completed_referrals": referral_count,
+
+        # نام قدیمی برای سازگاری
         "referrals": referral_count,
+
         "pending_referrals": pending_count,
+
         "referral_code": invite_code,
         "referral_link": invite_link
     })
@@ -401,7 +406,6 @@ def spin():
             str(prize["amount"])
         ))
 
-        # پرداخت پاداش دعوت فقط بعد از اولین چرخش موفق
         referral = conn.execute("""
             UPDATE referrals
             SET status = 'completed',
@@ -416,7 +420,6 @@ def spin():
         if referral:
             inviter_id = referral[0]
 
-            # 50 سکه برای دوست جدید
             new_points += INVITEE_REWARD
 
             conn.execute("""
@@ -425,7 +428,6 @@ def spin():
                 WHERE telegram_id = %s
             """, (INVITEE_REWARD, user["id"]))
 
-            # 100 سکه برای دعوت‌کننده
             conn.execute("""
                 UPDATE users
                 SET points = points + %s
